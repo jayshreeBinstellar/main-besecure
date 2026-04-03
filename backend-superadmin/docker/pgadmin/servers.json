@@ -1,0 +1,16 @@
+{
+  "Servers": {
+    "1": {
+      "Name":            "BeSecure Local",
+      "Group":           "Servers",
+      "Host":            "postgres",
+      "Port":            5432,
+      "MaintenanceDB":   "super_admin_db",
+      "Username":        "postgres",
+      "Password":        "postgres_secret_2024",
+      "SSLMode":         "prefer",
+      "SavePassword":    true,
+      "ConnectNow":      true
+    }
+  }
+}

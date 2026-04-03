@@ -1,0 +1,195 @@
+# ═══════════════════════════════════════════════════════════════════
+# BeSecure Admin API — Docker Compose
+#
+# ONLY Docker Desktop required. No Node.js, no Postgres, no Redis.
+#
+# Run:  docker compose up --build
+#
+# What happens automatically:
+#   1. PostgreSQL 15 starts and becomes healthy
+#   2. Redis 7 starts and becomes healthy
+#   3. API image builds (compiles TypeScript inside Docker)
+#   4. API waits for DB + Redis
+#   5. TypeORM migrations run (creates all tables + seeds data)
+#   6. NestJS API starts on http://localhost:3000
+#
+# Swagger UI  → http://localhost:3000/docs
+# Health      → http://localhost:3000/health
+# ═══════════════════════════════════════════════════════════════════
+
+version: '3.9'
+
+services:
+
+  # ──────────────────────────────────────────────────────────────────
+  # PostgreSQL 15
+  # ──────────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: besecure-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       super_admin_db
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: postgres_secret_2024
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test:         ['CMD-SHELL', 'pg_isready -U postgres -d super_admin_db']
+      interval:     5s
+      timeout:      5s
+      retries:      10
+      start_period: 10s
+    networks:
+      - besecure-net
+
+  # ──────────────────────────────────────────────────────────────────
+  # Redis 7
+  # ──────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: besecure-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --appendonly yes
+      --requirepass redis_secret_2024
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test:         ['CMD', 'redis-cli', '-a', 'redis_secret_2024', 'ping']
+      interval:     5s
+      timeout:      5s
+      retries:      10
+      start_period: 5s
+    networks:
+      - besecure-net
+
+  # ──────────────────────────────────────────────────────────────────
+  # BeSecure Admin API
+  # ──────────────────────────────────────────────────────────────────
+  api:
+    build:
+      context:    .
+      dockerfile: Dockerfile
+      target:     development
+    container_name: besecure-admin-api
+    restart: unless-stopped
+    environment:
+      # App
+      NODE_ENV:     development
+      PORT:         3000
+      API_PREFIX:   api
+      CORS_ORIGINS: http://localhost:3001,http://localhost:3000
+
+      # PostgreSQL — must match the postgres service above
+      DB_HOST:     postgres
+      DB_PORT:     5432
+      DB_NAME:     super_admin_db
+      DB_USER:     postgres
+      DB_PASSWORD: postgres_secret_2024
+      DB_POOL_MAX: 10
+
+      # Redis — must match the redis service above
+      REDIS_HOST:     redis
+      REDIS_PORT:     6379
+      REDIS_PASSWORD: redis_secret_2024
+      REDIS_TLS:      'false'
+
+      # JWT Secrets (change in production — run: openssl rand -hex 32)
+      JWT_ACCESS_SECRET:  besecure_access_secret_change_in_production_00000000000
+      JWT_REFRESH_SECRET: besecure_refresh_secret_change_in_production_0000000000
+      JWT_2FA_SECRET:     besecure_2fa_secret_change_in_production_00000000000000
+      JWT_ACCESS_EXPIRES:  15m
+      JWT_REFRESH_EXPIRES: 7d
+
+      # AES-256 Encryption key — 64 hex chars (change in production)
+      ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000001
+
+      # AWS — dummy values for local dev (Lambda/S3/SES are not called locally)
+      AWS_REGION:         ap-south-1
+      AWS_S3_BUCKET:      besecure-storage-local
+      AWS_SES_FROM_EMAIL: noreply@besecure.com
+      AWS_SES_FROM_NAME:  BeSecure Platform
+
+    ports:
+      - '3000:3000'   # API
+      - '9229:9229'   # Node.js debugger
+    volumes:
+      # Mount source for hot-reload — file changes restart the server automatically
+      - .:/app
+      - /app/node_modules   # keep container node_modules, do NOT override with host
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - besecure-net
+
+  # ──────────────────────────────────────────────────────────────────
+  # pgAdmin 4 — Visual database browser (optional)
+  # Start with: docker compose --profile tools up --build
+  # Access:     http://localhost:5050
+  # Login:      admin@besecure.com / admin
+  # ──────────────────────────────────────────────────────────────────
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: besecure-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL:               admin@besecure.com
+      PGADMIN_DEFAULT_PASSWORD:            admin
+      PGADMIN_CONFIG_SERVER_MODE:          'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    ports:
+      - '5050:80'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      - postgres
+    networks:
+      - besecure-net
+    profiles:
+      - tools
+
+  # ──────────────────────────────────────────────────────────────────
+  # Redis Commander — Visual Redis browser (optional)
+  # Start with: docker compose --profile tools up --build
+  # Access:     http://localhost:8081
+  # ──────────────────────────────────────────────────────────────────
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: besecure-redis-ui
+    restart: unless-stopped
+    environment:
+      REDIS_HOSTS:    local:redis:6379:0:redis_secret_2024
+      HTTP_USER:      admin
+      HTTP_PASSWORD:  admin
+    ports:
+      - '8081:8081'
+    depends_on:
+      - redis
+    networks:
+      - besecure-net
+    profiles:
+      - tools
+
+# ── Volumes (data persists between container restarts) ───────────────
+volumes:
+  postgres_data:
+  redis_data:
+  pgadmin_data:
+
+# ── Network (services talk to each other by service name) ────────────
+networks:
+  besecure-net:
+    driver: bridge

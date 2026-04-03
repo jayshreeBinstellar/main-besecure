@@ -1,0 +1,897 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SessionType {
+  WEB
+  MOBILE
+  API
+}
+
+enum SessionStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum PlanType {
+  FIXED
+  CUSTOM
+}
+
+enum BillingFrequency {
+  MONTHLY
+  YEARLY
+}
+
+enum Currency {
+  USD
+  AUD
+  INR
+}
+
+enum PlanStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ModuleStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PermissionType {
+  USER
+}
+
+enum PermissionLevel {
+  READ
+  WRITE
+  EDIT
+  DELETE
+  FULL
+}
+
+enum PermissionStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PaymentGateway {
+  STRIPE
+  RAZORPAY
+}
+
+enum PaymentMethod {
+  CARD
+  BANK
+  WALLET
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCESSFUL
+  FAILED
+  DISMISSED
+}
+
+enum IssueCategory {
+  LOGIN_ISSUE
+  SECURITY_ALERT
+}
+
+enum ApprovalStatus {
+  APPROVED
+  REJECTED
+}
+
+enum RequestStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum EventType {
+  INSERT
+  UPDATE
+  DELETE
+  SCHEMA_CHANGE
+}
+
+enum ChangeLevel {
+  ROW
+  TABLE
+  DATABASE
+}
+
+enum ExecutedByType {
+  USER
+  SERVICE
+  SYSTEM
+}
+
+enum ExecutionStatus {
+  SUCCESS
+  FAILED
+}
+
+enum NotificationType {
+  INFO
+  WARNING
+  ERROR
+  ALERT
+}
+
+enum InvoiceType {
+  AUTO
+  MANUAL
+}
+
+enum InvoiceStatus {
+  PAID
+  AWAITING
+  DISMISSED
+  OVERDUE
+}
+
+enum CurrentPlan {
+  PERSONAL
+  BUSINESS
+  ENTERPRISE
+  CUSTOM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  TRIAL
+}
+
+enum SchedulerStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum StatusChangeSource {
+  SYSTEM
+  ADMIN
+}
+
+enum SubscriptionNotificationDuration {
+  DAYS_7    @map("7 Days")
+  DAYS_15   @map("15 Days")
+  DAYS_30   @map("30 Days")
+}
+
+enum EncryptionType {
+  STARTTLS
+  SSL
+}
+
+enum RoleStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AuditResult {
+  SUCCESS
+  FAILED
+}
+
+model users {
+  id                   String    @id @default(uuid()) @db.Uuid
+  first_name           String    @map("first_name") @db.VarChar(255)
+  last_name            String    @map("last_name") @db.VarChar(255)
+  full_name            String    @map("full_name") @db.VarChar(255)
+  role_id              String    @map("role_id") @db.Uuid
+  role_permission_id   String    @map("role_permission_id") @db.Uuid
+  email                String    @unique @db.VarChar(255)
+  city                 String    @db.VarChar(255)
+  country              String    @db.VarChar(255)
+  timezone             String?   @default("UTC") @db.VarChar(64)
+  phone_number         String    @map("phone_number") @db.VarChar(255)
+  password_hash        String?   @map("password_hash") @db.VarChar(255)
+  is_2fa_enabled       Boolean?  @map("is_2fa_enabled")
+  status               Boolean?  @map("is_active")
+  last_login           DateTime? @map("last_login")
+  reset_password_token String?   @map("reset_password_token") @db.VarChar(255)
+  created_at           DateTime  @default(now()) @map("created_at")
+  created_by           String?   @db.Uuid @map("created_by")
+  modified_at          DateTime  @default(now()) @map("modified_at")
+  modified_by          String?   @db.Uuid @map("modified_by")
+
+  role                 role              @relation("UsersToRoleViaRoleId", fields: [role_id], references: [role_id])
+  role_permission      role_permissions  @relation("UsersToRolePermissionsViaRolePermissionId", fields: [role_permission_id], references: [id])
+  created_by_user      users?            @relation("UsersCreatedBy", fields: [created_by], references: [id])
+  modified_by_user     users?            @relation("UsersModifiedBy", fields: [modified_by], references: [id])
+  created_users        users[]           @relation("UsersCreatedBy")
+  modified_users       users[]           @relation("UsersModifiedBy")
+
+  session_created_by   session[]         @relation("SessionsCreatedBy")
+  sessions session[] @relation("SessionsToUser")
+  tenant_created_by    tenants[]         @relation("TenantsCreatedBy")
+  tenant_modified_by   tenants[]         @relation("TenantsModifiedBy")
+  role_created_by      role[]            @relation("RolesCreatedBy")
+  role_modified_by     role[]            @relation("RolesModifiedBy")
+  role_permissions_created_by role_permissions[] @relation("RolePermissionsCreatedBy")
+  role_permissions_modified_by role_permissions[] @relation("RolePermissionsModifiedBy")
+  module_names_created_by module_names[] @relation("ModuleNamesCreatedBy")
+  module_names_modified_by module_names[] @relation("ModuleNamesModifiedBy")
+  tenant_plan_modules_created_by tenant_plan_modules[] @relation("TenantPlanModulesCreatedBy")
+  tenant_plan_modules_modified_by tenant_plan_modules[] @relation("TenantPlanModulesModifiedBy")
+  widgets_created_by   widgets[]         @relation("WidgetsCreatedBy")
+  widgets_modified_by  widgets[]         @relation("WidgetsModifiedBy")
+  tenant_subscriptions_history_created_by tenant_subscriptions_history[] @relation("TenantSubscriptionsHistoryCreatedBy")
+  tenant_invoices_history_created_by tenant_invoices_history[] @relation("TenantInvoicesHistoryCreatedBy")
+  tenant_invoices_history_modified_by tenant_invoices_history[] @relation("TenantInvoicesHistoryModifiedBy")
+  payments_created_by  payments[]        @relation("PaymentsCreatedBy")
+  payments_modified_by payments[]        @relation("PaymentsModifiedBy")
+  support_access_request_modified_at support_access_request[] @relation("SupportAccessRequestModifiedAt")
+  db_change_logs_executed_by db_change_logs[] @relation("DbChangeLogsExecutedById")
+  email_templates_created_by email_templates[] @relation("EmailTemplatesCreatedBy")
+  email_templates_modified_by email_templates[] @relation("EmailTemplatesModifiedBy")
+  invoice_scheduler_history_created_by invoice_scheduler_history[] @relation("InvoiceSchedulerHistoryCreatedBy")
+  invoice_scheduler_history_modified_by invoice_scheduler_history[] @relation("InvoiceSchedulerHistoryModifiedBy")
+  invoice_status_log_created_by invoice_status_log[] @relation("InvoiceStatusLogCreatedBy")
+  invoice_status_log_modified_by invoice_status_log[] @relation("InvoiceStatusLogModifiedBy")
+  
+
+  @@map("users")
+  @@index([full_name, email])
+  @@index([role_id, status])
+  @@index([role_permission_id])
+  @@index([status, last_login])
+  @@index([created_by, created_at])
+  @@index([modified_by, modified_at])
+}
+
+model session {
+  id           String        @id @default(uuid()) @db.Uuid
+  user_id      String?       @map("user_id") @db.Uuid
+  token_hash   String?       @unique @map("token_hash") @db.VarChar(255)
+  session_type SessionType?  @map("session_type")
+  ip_address   String        @map("ip_address") @db.VarChar(255)
+  browser_info String        @map("browser_info") @db.VarChar(255)
+  location     String        @db.VarChar(255)
+  status       SessionStatus? @map("is_active")
+  expires_at   DateTime      @map("expires_at")
+  created_at   DateTime      @default(now()) @map("created_at")
+  created_by   String?       @db.Uuid @map("created_by")
+
+  user         users?        @relation("SessionsToUser", fields: [user_id], references: [id])
+  created_by_user users?     @relation("SessionsCreatedBy", fields: [created_by], references: [id])
+
+  @@map("session")
+  @@index([user_id, status, expires_at])
+  @@index([token_hash])
+  @@index([ip_address, session_type])
+  @@index([created_by, created_at])
+}
+
+model tenants {
+  id                 String        @id @default(uuid()) @db.Uuid
+  tenant_name        String        @map("tenant_name") @db.VarChar(255)
+  first_name         String        @map("first_name") @db.VarChar(255)
+  last_name          String        @map("last_name") @db.VarChar(255)
+  full_name          String        @map("full_name") @db.VarChar(255)
+  dob                DateTime?     @db.Date
+  tenant_code        String?       @unique @map("tenant_code") @db.VarChar(255)
+  billing_address    String        @map("billing_address") @db.VarChar(255)
+  phone_number       String        @map("phone_number") @db.VarChar(255)
+  plan_id            String?       @map("plan_id") @db.Uuid
+  plan_name          String?       @db.VarChar(255)
+  email              String        @db.VarChar(255)
+  password_hash      String        @map("password_hash") @db.VarChar(255)
+  timezone           String?       @default("UTC") @db.VarChar(255)
+  locale             String?       @default("en") @db.VarChar(255)
+  origin_country     String        @map("origin_country") @db.VarChar(255)
+  allowed_countries  Json          @db.JsonB @map("allowed_countries")
+  status             TenantStatus? @map("is_active")
+  created_at         DateTime      @default(now()) @map("created_at")
+  created_by         String        @db.Uuid @map("created_by")
+  modified_at        DateTime      @default(now()) @map("modified_at")
+  modified_by        String        @db.Uuid @map("modified_by")
+  deleted_at         DateTime?     @map("deleted_at")
+
+  plan               plans?        @relation("TenantsToPlansViaPlanId", fields: [plan_id], references: [plan_id])
+  plan_by_name       plans?        @relation("TenantsToPlansViaPlanName", fields: [plan_name], references: [plan_name])
+  created_by_user    users         @relation("TenantsCreatedBy", fields: [created_by], references: [id])
+  modified_by_user   users         @relation("TenantsModifiedBy", fields: [modified_by], references: [id])
+
+  additional_contact_details additional_contact_details[] @relation("AdditionalContactDetailsToTenant")
+  tenant_password_config     tenant_password_config?          @relation("TenantPasswordConfigToTenant")
+  tenant_general_config      tenant_general_config?           @relation("TenantGeneralConfigToTenant")
+  tenant_allowed_ip          tenant_allowed_ip[]              @relation("TenantAllowedIpToTenant")
+  tenant_smtp_details        tenant_smtp_details?             @relation("TenantSmtpDetailsToTenant")
+  plans_created_by           plans[]                          @relation("PlansCreatedBy")
+  plans_modified_by          plans[]                          @relation("PlansModifiedBy")
+  tenant_subscriptions_history tenant_subscriptions_history[] @relation("TenantSubscriptionsHistoryToTenant")
+  tenant_invoices_history    tenant_invoices_history[]        @relation("TenantInvoicesHistoryToTenant")
+  payments                   payments[]                       @relation("PaymentsToTenant")
+  support_access_request     support_access_request[]         @relation("SupportAccessRequestToTenant")
+  audit_logs                 audit_logs[]                     @relation("AuditLogsToTenant")
+  db_change_logs             db_change_logs[]                 @relation("DbChangeLogsToTenant")
+  invoice_scheduler_history  invoice_scheduler_history[]      @relation("InvoiceSchedulerHistoryToTenant")
+  notifications              notifications[]                  @relation("NotificationsToTenant")
+
+  created_additional_contact_details additional_contact_details[] @relation("AdditionalContactDetailsCreatedBy")
+  modified_additional_contact_details additional_contact_details[] @relation("AdditionalContactDetailsModifiedBy")
+  created_tenant_password_configs tenant_password_config[] @relation("TenantPasswordConfigCreatedBy")
+  modified_tenant_password_configs tenant_password_config[] @relation("TenantPasswordConfigModifiedBy")
+  created_tenant_general_configs tenant_general_config[] @relation("TenantGeneralConfigCreatedBy")
+  modified_tenant_general_configs tenant_general_config[] @relation("TenantGeneralConfigModifiedBy")
+  created_tenant_allowed_ips tenant_allowed_ip[] @relation("TenantAllowedIpCreatedBy")
+  modified_tenant_allowed_ips tenant_allowed_ip[] @relation("TenantAllowedIpModifiedBy")
+  created_tenant_smtp_details tenant_smtp_details[] @relation("TenantSmtpDetailsCreatedBy")
+  modified_tenant_smtp_details tenant_smtp_details[] @relation("TenantSmtpDetailsModifiedBy")
+  created_support_access_requests support_access_request[] @relation("SupportAccessRequestCreatedBy")
+  created_audit_logs audit_logs[] @relation("AuditLogsCreatedBy")
+
+  @@map("tenants")
+  @@index([tenant_name, status])
+  @@index([full_name, email])
+  @@index([tenant_code])
+  @@index([plan_id, status])
+  @@index([allowed_countries])
+  @@index([created_by, created_at])
+  @@index([modified_by, modified_at])
+  @@index([deleted_at])
+}
+
+model additional_contact_details {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenant_id    String   @map("tenant_id") @db.Uuid
+  contact_label String? @map("contact_label") @db.VarChar(255)
+  full_name    String?  @map("full_name") @db.VarChar(255)
+  email        String?  @db.VarChar(255)
+  phone_number String?  @map("phone_number") @db.VarChar(255)
+  created_at   DateTime @default(now()) @map("created_at")
+  created_by   String?  @db.Uuid @map("created_by")
+  modified_at  DateTime @default(now()) @map("modified_at")
+  modified_by  String?  @db.Uuid @map("modified_by")
+
+  tenant       tenants  @relation("AdditionalContactDetailsToTenant", fields: [tenant_id], references: [id])
+  created_by_tenant tenants? @relation("AdditionalContactDetailsCreatedBy", fields: [created_by], references: [id])
+  modified_by_tenant tenants? @relation("AdditionalContactDetailsModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("additional_contact_details")
+  @@index([tenant_id, email])
+  @@index([created_by, created_at])
+}
+
+model tenant_password_config {
+  id                        String   @id @default(uuid()) @db.Uuid
+  tenant_id                 String?  @unique @map("tenant_id") @db.Uuid
+  password_min_length       Int      @default(8) @map("password_min_length")
+  password_expiry_days      Int      @default(90) @map("password_expiry_days")
+  require_special_character Boolean? @map("require_special_character")
+  password_history_count    Int      @map("password_history_count")
+  require_uppercase_letter  Boolean? @map("require_uppercase_letter")
+  require_lowercase_letter  Boolean? @map("require_lowercase_letter")
+  max_failed_attempts       Int      @map("max_failed_attempts")
+  require_number            Boolean? @map("require_number")
+  allowed_special_characters String? @map("allowed_special_characters") @db.VarChar(255)
+  lockout_duration          Int      @default(30) @map("lockout_duration")
+  block_common_password     Boolean? @map("block_common_password")
+  disallow_username         Boolean? @map("disallow_username")
+  status                    Boolean?
+  created_at                DateTime @default(now()) @map("created_at")
+  created_by                String?  @db.Uuid @map("created_by")
+  modified_at               DateTime @default(now()) @map("modified_at")
+  modified_by               String?  @db.Uuid @map("modified_by")
+
+  tenant                    tenants? @relation("TenantPasswordConfigToTenant", fields: [tenant_id], references: [id])
+  created_by_tenant         tenants? @relation("TenantPasswordConfigCreatedBy", fields: [created_by], references: [id])
+  modified_by_tenant        tenants? @relation("TenantPasswordConfigModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("tenant_password_config")
+  @@index([tenant_id, status])
+  @@index([password_history_count, max_failed_attempts])
+  @@index([lockout_duration])
+  @@index([created_by, created_at])
+}
+
+model tenant_general_config {
+  id                                String                        @id @default(uuid()) @db.Uuid
+  tenant_id                         String?                       @unique @map("tenant_id") @db.Uuid
+  two_fa_disable                    Boolean?                      @map("2fa_disable")
+  subscription_notification_duration SubscriptionNotificationDuration? @map("subscription_notification_duration")
+  subscription_email_notification   Boolean?                      @map("subscription_email_notification")
+  created_at                        DateTime                      @default(now()) @map("created_at")
+  created_by                        String?                       @db.Uuid @map("created_by")
+  modified_at                       DateTime                      @default(now()) @map("modified_at")
+  modified_by                       String?                       @db.Uuid @map("modified_by")
+
+  tenant                            tenants?                      @relation("TenantGeneralConfigToTenant", fields: [tenant_id], references: [id])
+  created_by_tenant                 tenants?                      @relation("TenantGeneralConfigCreatedBy", fields: [created_by], references: [id])
+  modified_by_tenant                tenants?                      @relation("TenantGeneralConfigModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("tenant_general_config")
+  @@index([tenant_id])
+  @@index([created_by, created_at])
+}
+
+model tenant_allowed_ip {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenant_id   String?  @map("tenant_id") @db.Uuid
+  allowed_ip  String   @map("allowed_ip") @db.VarChar(255)
+  description String   @db.VarChar(255)
+  status      Boolean?
+  created_at  DateTime @default(now()) @map("created_at")
+  created_by  String?  @db.Uuid @map("created_by")
+  modified_at DateTime @default(now()) @map("modified_at")
+  modified_by String?  @db.Uuid @map("modified_by")
+
+  tenant      tenants? @relation("TenantAllowedIpToTenant", fields: [tenant_id], references: [id])
+  created_by_tenant tenants? @relation("TenantAllowedIpCreatedBy", fields: [created_by], references: [id])
+  modified_by_tenant tenants? @relation("TenantAllowedIpModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("tenant_allowed_ip")
+  @@index([tenant_id, allowed_ip, status])
+  @@index([created_by, created_at])
+}
+
+model tenant_smtp_details {
+  id                   String        @id @default(uuid()) @db.Uuid
+  tenant_id            String?       @unique @map("tenant_id") @db.Uuid
+  host                 String        @db.VarChar(255)
+  port                 Int
+  provider             String?       @db.VarChar(255)
+  password             String        @db.VarChar(255)
+  encryption_type      EncryptionType? @map("encryption_type")
+  username             String        @db.VarChar(255)
+  from_email_address   String        @map("from_email_address") @db.VarChar(255)
+  from_display_name    String        @map("from_display_name") @db.VarChar(255)
+  email_rate_limit     Int           @map("email_rate_limit")
+  allowed_email_domain String        @map("allowed_email_domain") @db.VarChar(255)
+  notes                String?       @db.VarChar(255)
+  status               Boolean?
+  created_at           DateTime      @default(now()) @map("created_at")
+  created_by           String?       @db.Uuid @map("created_by")
+  modified_at          DateTime      @default(now()) @map("modified_at")
+  modified_by          String?       @db.Uuid @map("modified_by")
+
+  tenant               tenants?      @relation("TenantSmtpDetailsToTenant", fields: [tenant_id], references: [id])
+  created_by_tenant    tenants?      @relation("TenantSmtpDetailsCreatedBy", fields: [created_by], references: [id])
+  modified_by_tenant   tenants?      @relation("TenantSmtpDetailsModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("tenant_smtp_details")
+  @@index([tenant_id, host, status])
+  @@index([email_rate_limit])
+  @@index([created_by, created_at])
+}
+
+model role {
+  role_id     String     @id @default(uuid()) @db.Uuid
+  role_name   String     @unique @map("role_name") @db.VarChar(255)
+  description String     @db.VarChar(255)
+  status      RoleStatus?
+  created_at  DateTime   @default(now()) @map("created_at")
+  created_by  String?    @db.Uuid @map("created_by")
+  modified_at DateTime   @default(now()) @map("modified_at")
+  modified_by String?    @db.Uuid @map("modified_by")
+
+  created_by_user users? @relation("RolesCreatedBy", fields: [created_by], references: [id])
+  modified_by_user users? @relation("RolesModifiedBy", fields: [modified_by], references: [id])
+
+  users           users[]           @relation("UsersToRoleViaRoleId")
+  role_permissions role_permissions[] @relation("RolePermissionsToRoleViaRoleId")
+  role_permissions_by_name role_permissions[] @relation("RolePermissionsToRoleViaRoleName")
+
+  @@map("role")
+  @@index([role_name, status])
+  @@index([created_by, created_at])
+}
+
+model role_permissions {
+  id               String           @id @default(uuid()) @db.Uuid
+  role_id          String           @map("role_id") @db.Uuid
+  role_name        String           @map("role_name") @db.VarChar(255)
+  module_name      String?          @map("module_name") @db.VarChar(255)
+  permission_type  PermissionType?  @map("permission_type")
+  permission_level PermissionLevel? @map("permission_level")
+  status           PermissionStatus?
+  created_at       DateTime         @default(now()) @map("created_at")
+  created_by       String?          @db.Uuid @map("created_by")
+  modified_at      DateTime         @default(now()) @map("modified_at")
+  modified_by      String?          @db.Uuid @map("modified_by")
+
+  role             role             @relation("RolePermissionsToRoleViaRoleId", fields: [role_id], references: [role_id])
+  role_by_name     role?            @relation("RolePermissionsToRoleViaRoleName", fields: [role_name], references: [role_name])
+  module           module_names?    @relation("RolePermissionsToModuleNamesViaModuleName", fields: [module_name], references: [name])
+  created_by_user  users?           @relation("RolePermissionsCreatedBy", fields: [created_by], references: [id])
+  modified_by_user users?           @relation("RolePermissionsModifiedBy", fields: [modified_by], references: [id])
+
+  users            users[]          @relation("UsersToRolePermissionsViaRolePermissionId")
+
+  @@map("role_permissions")
+  @@index([role_id, module_name, permission_level])
+  @@index([role_name, status])
+  @@index([created_by, created_at])
+}
+
+model module_names {
+  id         String       @id @default(uuid()) @db.Uuid
+  name       String       @unique @db.VarChar(255)
+  status     ModuleStatus?
+  created_at DateTime     @default(now()) @map("created_at")
+  created_by String       @db.Uuid @map("created_by")
+  modified_at DateTime    @default(now()) @map("modified_at")
+  modified_by String      @db.Uuid @map("modified_by")
+
+  created_by_user users @relation("ModuleNamesCreatedBy", fields: [created_by], references: [id])
+  modified_by_user users @relation("ModuleNamesModifiedBy", fields: [modified_by], references: [id])
+
+  role_permissions role_permissions[] @relation("RolePermissionsToModuleNamesViaModuleName")
+
+  @@map("module_names")
+  @@index([name, status])
+  @@index([created_by, created_at])
+}
+
+model plans {
+  plan_id           String       @id @default(uuid()) @db.Uuid
+  plan_name         String       @unique @map("plan_name") @db.VarChar(255)
+  plan_type         PlanType?    @map("plan_type")
+  user_limit        Int          @map("user_limit")
+  features          Json         @db.JsonB
+  billing_frequency BillingFrequency? @map("billing_frequency")
+  allowed_countries Json         @db.JsonB @map("allowed_countries")
+  currency          Currency?
+  price             Decimal      @db.Decimal(10, 2)
+  status            PlanStatus?
+  created_at        DateTime     @default(now()) @map("created_at")
+  created_by        String       @db.Uuid @map("created_by")
+  modified_at       DateTime     @default(now()) @map("modified_at")
+  modified_by       String?      @db.Uuid @map("modified_by")
+
+  created_by_tenant tenants      @relation("PlansCreatedBy", fields: [created_by], references: [id])
+  modified_by_tenant tenants?    @relation("PlansModifiedBy", fields: [modified_by], references: [id])
+
+  tenants           tenants[]    @relation("TenantsToPlansViaPlanId")
+  tenants_by_name   tenants[]    @relation("TenantsToPlansViaPlanName")
+  tenant_plan_modules tenant_plan_modules[] @relation("TenantPlanModulesToPlan")
+  tenant_subscriptions_history tenant_subscriptions_history[] @relation("TenantSubscriptionsHistoryToPlan")
+  invoice_scheduler_history invoice_scheduler_history[] @relation("InvoiceSchedulerHistoryToPlan")
+
+  @@map("plans")
+  @@index([plan_name, status])
+  @@index([user_limit, billing_frequency])
+  @@index([allowed_countries])
+  @@index([created_by, created_at])
+}
+
+model tenant_plan_modules {
+  id         String       @id @default(uuid()) @db.Uuid
+  plan_id    String?      @map("plan_id") @db.Uuid
+  name       String       @unique @db.VarChar(255)
+  features   Json         @db.JsonB
+  status     ModuleStatus?
+  created_at DateTime     @default(now()) @map("created_at")
+  created_by String       @db.Uuid @map("created_by")
+  modified_at DateTime    @default(now()) @map("modified_at")
+  modified_by String?     @db.Uuid @map("modified_by")
+
+  plan       plans?       @relation("TenantPlanModulesToPlan", fields: [plan_id], references: [plan_id])
+  created_by_user users     @relation("TenantPlanModulesCreatedBy", fields: [created_by], references: [id])
+  modified_by_user users?   @relation("TenantPlanModulesModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("tenant_plan_modules")
+  @@index([plan_id, name, status])
+  @@index([created_by, created_at])
+}
+
+model widgets {
+  id           String   @id @default(uuid()) @db.Uuid
+  widget_name  String   @map("widget_name") @db.VarChar(255)
+  widget_code  String   @unique @map("widget_code") @db.VarChar(255)
+  module_name  String   @map("module_name") @db.VarChar(255)
+  api_endpoint String   @map("api_endpoint") @db.VarChar(255)
+  description  String?  @db.VarChar(255)
+  status       Boolean?
+  created_at   DateTime @default(now()) @map("created_at")
+  created_by   String?  @db.Uuid @map("created_by")
+  modified_at  DateTime @default(now()) @map("modified_at")
+  modified_by  String?  @db.Uuid @map("modified_by")
+
+  created_by_user  users? @relation("WidgetsCreatedBy", fields: [created_by], references: [id])
+  modified_by_user users? @relation("WidgetsModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("widgets")
+  @@index([widget_code])
+  @@index([widget_name, module_name, status])
+  @@index([created_by, created_at])
+}
+
+model tenant_subscriptions_history {
+  id                 String             @id @default(uuid()) @db.Uuid
+  tenant_id          String             @map("tenant_id") @db.Uuid
+  plan_id            String             @map("plan_id") @db.Uuid
+  subscribed_on      DateTime           @default(now()) @map("subscribed_on")
+  billing_frequency  BillingFrequency?  @map("billing_frequency")
+  amount             Decimal            @db.Decimal(10, 2)
+  next_payment_date  DateTime           @map("next_payment_date")
+  cancelled_at       DateTime?          @map("cancelled_at")
+  is_latest          Boolean?           @map("is_latest")
+  status             SubscriptionStatus?
+  created_at         DateTime           @default(now()) @map("created_at")
+  created_by         String             @db.Uuid @map("created_by")
+
+  tenant             tenants            @relation("TenantSubscriptionsHistoryToTenant", fields: [tenant_id], references: [id])
+  plan               plans              @relation("TenantSubscriptionsHistoryToPlan", fields: [plan_id], references: [plan_id])
+  created_by_user    users              @relation("TenantSubscriptionsHistoryCreatedBy", fields: [created_by], references: [id])
+
+  tenant_invoices_history tenant_invoices_history[] @relation("TenantInvoicesHistoryToSubscriptionHistory")
+  payments           payments[]         @relation("PaymentsToSubscription")
+
+  @@map("tenant_subscriptions_history")
+  @@index([tenant_id, status, next_payment_date])
+  @@index([plan_id, billing_frequency])
+  @@index([created_by, created_at])
+}
+
+model tenant_invoices_history {
+  invoice_number      String      @id @default(uuid()) @db.Uuid
+  tenant_id           String      @unique @map("tenant_id") @db.Uuid
+  tenant_name         String      @map("tenant_name") @db.VarChar(255)
+  invoice_code        String      @map("invoice_code") @db.VarChar(255)
+  invoice_type        InvoiceType? @map("invoice_type")
+  subscription_history_id String? @map("subscription_history_id") @db.Uuid
+  current_plan        CurrentPlan? @map("current_plan")
+  billing_frequency   BillingFrequency? @map("billing_frequency")
+  amount              Decimal     @db.Decimal(10, 2)
+  generated_date      DateTime    @default(now()) @map("generated_date")
+  last_payment_date   DateTime    @default(now()) @map("last_payment_date")
+  invoice_paid_date   DateTime    @default(now()) @map("invoice_paid_date")
+  start_date          DateTime    @map("start_date")
+  end_date            DateTime    @map("end_date")
+  total_amount        Decimal     @db.Decimal(10, 2) @map("total_amount")
+  taxable_amount      Decimal     @db.Decimal(10, 2) @map("taxable_amount")
+  gst_amount          Decimal     @db.Decimal(10, 2) @map("gst_amount")
+  net_amount          Decimal     @db.Decimal(10, 2) @map("net_amount")
+  discount_amount     Decimal?    @db.Decimal(10, 2) @map("discount_amount")
+  status              InvoiceStatus?
+  created_at          DateTime    @default(now()) @map("created_at")
+  created_by          String?     @db.Uuid @map("created_by")
+  modified_at         DateTime    @default(now()) @map("modified_at")
+  modified_by         String?     @db.Uuid @map("modified_by")
+
+  tenant              tenants                    @relation("TenantInvoicesHistoryToTenant", fields: [tenant_id], references: [id])
+  subscription_history tenant_subscriptions_history? @relation("TenantInvoicesHistoryToSubscriptionHistory", fields: [subscription_history_id], references: [id])
+  created_by_user     users?                     @relation("TenantInvoicesHistoryCreatedBy", fields: [created_by], references: [id])
+  modified_by_user    users?                     @relation("TenantInvoicesHistoryModifiedBy", fields: [modified_by], references: [id])
+
+  payments            payments[]                 @relation("PaymentsToInvoice")
+  invoice_scheduler_history invoice_scheduler_history[] @relation("InvoiceSchedulerHistoryToInvoiceHistory")
+  invoice_status_log  invoice_status_log[]       @relation("InvoiceStatusLogToInvoiceHistory")
+
+  @@map("tenant_invoices_history")
+  @@index([tenant_id, status, generated_date])
+  @@index([tenant_name, invoice_code])
+  @@index([subscription_history_id])
+  @@index([total_amount, taxable_amount, gst_amount])
+  @@index([created_by, created_at])
+  @@index([modified_by, modified_at])
+}
+
+model payments {
+  id                  String         @id @default(uuid()) @db.Uuid
+  tenant_id           String         @map("tenant_id") @db.Uuid
+  invoice_number      String         @map("invoice_number") @db.Uuid
+  subscription_id     String         @map("subscription_id") @db.Uuid
+  payment_gateway     PaymentGateway? @map("payment_gateway")
+  amount              Decimal        @db.Decimal(10, 2)
+  payment_method_type PaymentMethod? @map("payment_method_type")
+  metadata            Json?          @db.JsonB
+  processed_at        DateTime       @default(now()) @map("processed_at")
+  status              PaymentStatus?
+  created_by          String?        @db.Uuid @map("created_by")
+  created_at          DateTime       @default(now()) @map("created_at")
+  modified_by         String?        @db.Uuid @map("modified_by")
+  modified_at         DateTime       @default(now()) @map("modified_at")
+
+  tenant              tenants                    @relation("PaymentsToTenant", fields: [tenant_id], references: [id])
+  invoice             tenant_invoices_history    @relation("PaymentsToInvoice", fields: [invoice_number], references: [invoice_number])
+  subscription        tenant_subscriptions_history @relation("PaymentsToSubscription", fields: [subscription_id], references: [id])
+  created_by_user     users?                     @relation("PaymentsCreatedBy", fields: [created_by], references: [id])
+  modified_by_user    users?                     @relation("PaymentsModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("payments")
+  @@index([tenant_id, status, processed_at])
+  @@index([invoice_number, subscription_id])
+  @@index([payment_gateway, payment_method_type])
+  @@index([created_by, created_at])
+  @@index([modified_by, modified_at])
+}
+
+model support_access_request {
+  support_access_request_id String        @id @default(uuid()) @db.Uuid @map("support_access_request_id")
+  tenant_id                 String?       @map("tenant_id") @db.Uuid
+  tenant_name               String?       @map("tenant_name") @db.VarChar(255)
+  email                     String        @db.VarChar(255)
+  access_token              String        @unique @map("access_token") @db.VarChar(255)
+  issue_category            IssueCategory @map("issue_category")
+  request_summary           String        @map("request_summary") @db.VarChar(255)
+  request_duration          DateTime      @map("request_duration")
+  approval_status           ApprovalStatus? @map("approval_status")
+  approved_by               String        @map("approved_by") @db.VarChar(255)
+  approval_date             DateTime      @default(now()) @map("approval_date")
+  rejection_reason          String?       @map("rejection_reason") @db.VarChar(255)
+  status                    RequestStatus?
+  created_at                DateTime      @default(now()) @map("created_at")
+  created_by                String?       @db.Uuid @map("created_by")
+  modified_by               String?       @db.Uuid @map("modified_by")
+  modified_at               DateTime      @default(now()) @map("modified_at")
+
+  tenant                    tenants?      @relation("SupportAccessRequestToTenant", fields: [tenant_id], references: [id])
+  created_by_tenant         tenants?      @relation("SupportAccessRequestCreatedBy", fields: [created_by], references: [id])
+  modified_by_user          users?        @relation("SupportAccessRequestModifiedAt", fields: [modified_by], references: [id])
+
+  @@map("support_access_request")
+  @@index([tenant_id, approval_status, status])
+  @@index([tenant_name, email])
+  @@index([access_token])
+  @@index([issue_category, request_duration])
+  @@index([created_by, created_at])
+}
+
+model audit_logs {
+  audit_log_id String     @id @default(uuid()) @db.Uuid @map("audit_log_id")
+  tenant_id    String     @map("tenant_id") @db.Uuid
+  actor_name   String     @map("actor_name") @db.VarChar(255)
+  role         String     @db.VarChar(255)
+  module       String     @db.VarChar(255)
+  target_object String    @map("target_object") @db.VarChar(255)
+  description  String     @db.VarChar(255)
+  ip_address   String     @map("ip_address") @db.VarChar(255)
+  location     String     @db.VarChar(255)
+  browser      String?    @db.VarChar(255)
+  device_type  String?    @map("device_type") @db.VarChar(255)
+  os           String?    @db.VarChar(255)
+  status       AuditResult @map("is_active")
+  created_at   DateTime   @default(now()) @map("created_at")
+  created_by   String     @db.Uuid @map("created_by")
+
+  tenant       tenants    @relation("AuditLogsToTenant", fields: [tenant_id], references: [id])
+  created_by_tenant tenants @relation("AuditLogsCreatedBy", fields: [created_by], references: [id])
+
+  @@map("audit_logs")
+  @@index([tenant_id, module, created_at])
+  @@index([ip_address, location, status])
+  @@index([created_by, created_at])
+}
+
+model db_change_logs {
+  change_log_id      String          @id @default(uuid()) @db.Uuid @map("change_log_id")
+  tenant_id          String?         @map("tenant_id") @db.Uuid
+  event_type         EventType       @map("event_type")
+  change_level       ChangeLevel     @map("change_level")
+  affected_table     String          @map("affected_table") @db.VarChar(255)
+  record_identifier  String?         @map("record_identifier") @db.VarChar(255)
+  previous_data      Json?           @map("previous_data") @db.JsonB
+  current_data       Json?           @map("current_data") @db.JsonB
+  changed_columns    Json?           @map("changed_columns") @db.JsonB
+  executed_by_id     String?         @map("executed_by_id") @db.Uuid
+  executed_by_type   ExecutedByType  @map("executed_by_type")
+  request_source     String?         @map("request_source") @db.VarChar(255)
+  transaction_id     String?         @map("transaction_id") @db.VarChar(255)
+  execution_status   ExecutionStatus @map("execution_status")
+  failure_details    String?         @map("failure_details") @db.VarChar(255)
+  execution_time_ms  Int?            @map("execution_time_ms")
+  created_timestamp  DateTime        @default(now()) @map("created_timestamp")
+
+  tenant             tenants?        @relation("DbChangeLogsToTenant", fields: [tenant_id], references: [id])
+  executed_by_user   users?          @relation("DbChangeLogsExecutedById", fields: [executed_by_id], references: [id])
+
+  @@map("db_change_logs")
+  @@index([tenant_id, event_type, affected_table])
+  @@index([change_level, execution_status, created_timestamp])
+  @@index([executed_by_id, executed_by_type])
+  @@index([transaction_id])
+}
+
+model email_templates {
+  template_id  String   @id @default(uuid()) @db.Uuid
+  subject      String   @db.VarChar(255)
+  email_to     String   @map("email_to") @db.VarChar(255)
+  email_cc     String?  @map("email_cc") @db.VarChar(255)
+  email_bcc    String?  @map("email_bcc") @db.VarChar(255)
+  description  String   @db.VarChar(255)
+  status       Boolean  @default(true)
+  created_at   DateTime @default(now()) @map("created_at")
+  created_by   String   @db.Uuid @map("created_by")
+  modified_at  DateTime @default(now()) @map("modified_at")
+  modified_by  String   @db.Uuid @map("modified_by")
+
+  created_by_user  users @relation("EmailTemplatesCreatedBy", fields: [created_by], references: [id])
+  modified_by_user users @relation("EmailTemplatesModifiedBy", fields: [modified_by], references: [id])
+
+  invoice_scheduler_history invoice_scheduler_history[] @relation("InvoiceSchedulerHistoryToEmailTemplate")
+
+  @@map("email_templates")
+  @@index([status, subject])
+  @@index([created_by, created_at])
+  @@index([modified_by, modified_at])
+}
+
+model invoice_scheduler_history {
+  id                 String             @id @default(uuid()) @db.Uuid
+  tenant_id          String             @map("tenant_id") @db.Uuid
+  invoice_history_id String             @map("invoice_history_id") @db.Uuid
+  plan_id            String             @map("plan_id") @db.Uuid
+  schedule_name      String             @map("schedule_name") @db.VarChar(255)
+  frequency          BillingFrequency?  @map("frequency")
+  start_date         DateTime           @map("start_date")
+  end_date           DateTime?          @map("end_date")
+  last_run           DateTime?          @map("last_run")
+  next_run           DateTime           @map("next_run")
+  email_template_id  String?            @map("email_template_id") @db.Uuid
+  status             SchedulerStatus?
+  created_at         DateTime           @default(now()) @map("created_at")
+  created_by         String?            @db.Uuid @map("created_by")
+  modified_at        DateTime?          @map("modified_at")
+  modified_by        String?            @db.Uuid @map("modified_by")
+
+  tenant             tenants            @relation("InvoiceSchedulerHistoryToTenant", fields: [tenant_id], references: [id])
+  invoice_history    tenant_invoices_history @relation("InvoiceSchedulerHistoryToInvoiceHistory", fields: [invoice_history_id], references: [invoice_number])
+  plan               plans              @relation("InvoiceSchedulerHistoryToPlan", fields: [plan_id], references: [plan_id])
+  email_template     email_templates?   @relation("InvoiceSchedulerHistoryToEmailTemplate", fields: [email_template_id], references: [template_id])
+  created_by_user    users?             @relation("InvoiceSchedulerHistoryCreatedBy", fields: [created_by], references: [id])
+  modified_by_user   users?             @relation("InvoiceSchedulerHistoryModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("invoice_scheduler_history")
+  @@index([tenant_id, status, next_run])
+  @@index([invoice_history_id, frequency])
+  @@index([plan_id, start_date])
+  @@index([email_template_id])
+  @@index([created_by, created_at])
+  @@index([modified_by, modified_at])
+}
+
+model invoice_status_log {
+  id               String         @id @default(uuid()) @db.Uuid
+  invoice_history_id String?      @map("invoice_history_id") @db.Uuid
+  old_status       InvoiceStatus? @map("old_status")
+  new_status       InvoiceStatus  @map("new_status")
+  change_source    StatusChangeSource? @map("change_source")
+  created_at       DateTime       @default(now()) @map("created_at")
+  created_by       String?        @db.Uuid @map("created_by")
+  modified_at      DateTime       @default(now()) @map("modified_at")
+  modified_by      String?        @db.Uuid @map("modified_by")
+
+  invoice_history  tenant_invoices_history? @relation("InvoiceStatusLogToInvoiceHistory", fields: [invoice_history_id], references: [invoice_number])
+  created_by_user  users?         @relation("InvoiceStatusLogCreatedBy", fields: [created_by], references: [id])
+  modified_by_user users?         @relation("InvoiceStatusLogModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("invoice_status_log")
+  @@index([invoice_history_id, new_status, created_at])
+  @@index([created_by, created_at])
+  @@index([modified_by, modified_at])
+}
+
+model notifications {
+  notification_id   String            @id @default(uuid()) @db.Uuid @map("notification_id")
+  notification_type NotificationType? @map("notification_type")
+  tenant_id         String?           @map("tenant_id") @db.Uuid
+  tenant_name       String            @map("tenant_name") @db.VarChar(255)
+  description       String            @db.VarChar(255)
+  is_read           Boolean           @default(false) @map("is_read")
+  is_archive        Boolean           @default(true) @map("is_archive")
+  date              DateTime          @default(now())
+
+  tenant            tenants?          @relation("NotificationsToTenant", fields: [tenant_id], references: [id])
+
+  @@map("notifications")
+  @@index([tenant_id, is_read, date])
+  @@index([tenant_name, notification_type])
+}

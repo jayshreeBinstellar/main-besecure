@@ -1,0 +1,1463 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum user_type_enum {
+  ADMIN
+  CLIENT_USER
+  END_USER
+}
+
+enum session_type_enum {
+  WEB
+  MOBILE
+  API
+}
+
+enum session_status_enum {
+  ACTIVE
+  INACTIVE
+}
+
+enum mfa_method_type_enum {
+  SMS
+  EMAIL_OTP
+  TOTP
+  PUSH
+  WEBAUTHN
+}
+
+enum mfa_enforcement_level_enum {
+  REQUIRED
+  CONDITIONAL
+}
+
+enum role_status_enum {
+  ACTIVE
+  INACTIVE
+}
+
+enum group_status_enum {
+  ACTIVE
+  INACTIVE
+}
+
+enum application_type_enum {
+  SSO
+  VAULT
+}
+
+enum protocol_enum {
+  SAML
+  OIDC
+  WS_FED
+  OAUTH
+}
+
+enum provisioning_type_enum {
+  MANUAL
+  AUTOMATIC
+}
+
+enum saml_name_id_format_enum {
+  EMAIL
+  UNSPECIFIED
+  X509_SUBJECT
+  WINDOWS_DOMAIN_QUALIFIED_NAME
+  KERBEROS
+  ENTITY
+  PERSISTENT
+  TRANSIENT
+}
+
+enum token_type_enum {
+  SAML2
+  JWT
+}
+
+enum grant_type_enum {
+  AUTHORIZATION_CODE
+  CLIENT_CREDENTIALS
+  REFRESH_TOKEN
+  PASSWORD
+  IMPLICIT
+}
+
+enum frequency_enum {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model users {
+  id                    String    @id @default(uuid()) @db.Uuid
+  first_name            String    @db.VarChar(255)
+  last_name             String    @db.VarChar(255)
+  full_name             String    @db.VarChar(255)
+  login_name            String?   @unique @db.VarChar(255)
+  user_type             user_type_enum?
+  email                 String    @unique @db.VarChar(255)
+  phone_number          String    @db.VarChar(255)
+  country_code          String    @db.VarChar(255)
+  dob                   DateTime? @db.Date
+  employee_id           String    @db.Uuid
+  department_id         String?   @db.Uuid
+  group_id              String?   @db.Uuid
+  role_id               String?   @db.Uuid
+  city                  String    @db.VarChar(255)
+  country               String    @db.VarChar(255)
+  location              String    @db.VarChar(255)
+  timezone              String?   @default("UTC") @db.VarChar(255)
+  password_hash         String    @db.VarChar(255)
+  is_2fa_enabled        Boolean?  @default(false)
+  status                Boolean?  @default(true)
+  last_login            DateTime?
+  forgot_password_token String    @unique @db.VarChar(255)
+  created_at            DateTime  @default(now())
+  created_by            String?   @db.Uuid
+  modified_at           DateTime  @default(now())
+  modified_by           String?   @db.Uuid
+  deleted_at            DateTime?
+
+  // ─── Self-referencing ───
+  createdBy             users?    @relation("UserCreatedBy", fields: [created_by], references: [id])
+  modifiedBy            users?    @relation("UserModifiedBy", fields: [modified_by], references: [id])
+  usersICreated         users[]   @relation("UserCreatedBy")
+  usersIModified        users[]   @relation("UserModifiedBy")
+
+  // ─── Direct belongs-to ───
+  department            department? @relation("UserBelongsToDepartment", fields: [department_id], references: [id])
+  group                 groups?     @relation("UserBelongsToGroup",      fields: [group_id],      references: [group_id])
+  role                  role?       @relation("UserBelongsToRole",       fields: [role_id],       references: [role_id])
+
+  // ─── Inverse belongs-to ───
+  departments           department[] @relation("DepartmentToUsers")
+
+  // ─── Records this user created / owns ───
+  sessions                        session[]                        @relation("SessionUser")
+  passwordHistories               password_history[]               @relation("PasswordHistoryUser")
+  userGroupMappings               user_group_mapping[]             @relation("UserGroupMappingUser")
+  userMfaConfigs                  user_mfa_config[]                @relation("UserMfaConfigUser")
+  applications                    applications[]                   @relation("ApplicationUser")
+  auditLogs                       audit_logs[]                     @relation("AuditLogUser")
+  samlConfigs                     saml_config[]                    @relation("SamlConfigUser")
+  wsFedConfigs                    ws_fed_config[]                  @relation("WsFedConfigUser")
+  oidcConfigs                     oidc_config[]                    @relation("OidcConfigUser")
+  oauthConfigs                    oauth_config[]                   @relation("OauthConfigUser")
+  helpAndSupportTickets           help_and_support[]               @relation("HelpAndSupportRequester")
+  notificationsSent               notifications[]                  @relation("NotificationUser")
+  reportSchedulers                report_scheduler[]               @relation("ReportSchedulerUser")
+  domains                         domain[]                         @relation("DomainUser")
+  policies                        policy[]                         @relation("PolicyUser")
+  accountLockoutHistories         account_lockout_history[]        @relation("AccountLockoutHistoryUser")
+  securityAlerts                  security_alerts[]                @relation("SecurityAlertsUser")
+  directoryIntegrations           directory_integration[]          @relation("DirectoryIntegrationUser")
+  ClientAuditLogsCreatedBy        client_audit_logs[]              @relation("ClientAuditLogsCreatedBy")
+
+  // ─── Tenant-level ownership ───
+  tenantPasswordConfigs           tenant_password_config[]         @relation("TenantPasswordConfig")
+  tenantGeneralConfigs            tenant_general_config[]          @relation("TenantGeneralConfig")
+  tenantUserMfaConfigs            user_mfa_config[]                @relation("UserMfaConfigTenant")
+  tenantApplications              applications[]                   @relation("ApplicationTenant")
+  tenantDepartments               department[]                     @relation("DepartmentTenant")
+  tenantWhitelistIps              application_whitelist_ip[]       @relation("ApplicationWhitelistIpTenant")
+  tenantEmailTemplates            email_templates[]                @relation("EmailTemplatesTenant")
+  tenantReportSchedulers          report_scheduler[]               @relation("ReportSchedulerTenant")
+  tenantDomains                   domain[]                         @relation("DomainTenant")
+  tenantPolicies                  policy[]                         @relation("PolicyTenant")
+  tenantLockoutHistories          account_lockout_history[]        @relation("AccountLockoutHistoryTenant")
+  tenantSecurityAlerts            security_alerts[]                @relation("SecurityAlertsTenant")
+  tenantDirectoryIntegrations     directory_integration[]          @relation("DirectoryIntegrationTenant")
+  notificationTenants   notifications[]   @relation("NotificationTenant")
+  clientUsersTenant    client_users[]    @relation("ClientUsersTenant")
+  AssignedByDomainMapping  domain_grp_dpt_app_mapping[]     @relation("AssignedByDomainMapping")
+
+  // ─── Client related ───
+  clientMfaConfigsAsTenant        client_mfa_config[]              @relation("ClientMfaConfigToTenantUser")
+
+  // ─── Inverse relations (records where this user is referenced via created_by / modified_by / assigned_by) ───
+  // From password_history
+  passwordHistoryCreated          password_history[]               @relation("PasswordHistoryCreatedBy")
+  passwordHistoryModified         password_history[]               @relation("PasswordHistoryModifiedBy")
+
+  // From session
+  sessionsCreated                 session[]                        @relation("SessionCreatedBy")
+
+  // From other models' created_by / modified_by (add these arrays)
+  createdTenantPasswordConfigs    tenant_password_config[]         @relation("CreatedTenantPasswordConfigs")
+  modifiedTenantPasswordConfigs   tenant_password_config[]         @relation("ModifiedTenantPasswordConfigs")
+
+  createdTenantGeneralConfigs     tenant_general_config[]          @relation("CreatedTenantGeneralConfigs")
+  modifiedTenantGeneralConfigs    tenant_general_config[]          @relation("ModifiedTenantGeneralConfigs")
+
+  createdUserGroupMappings        user_group_mapping[]             @relation("CreatedUserGroupMappings")
+  modifiedUserGroupMappings       user_group_mapping[]             @relation("ModifiedUserGroupMappings")
+
+  createdUserMfaConfigs           user_mfa_config[]                @relation("CreatedUserMfaConfigs")
+  modifiedUserMfaConfigs          user_mfa_config[]                @relation("ModifiedUserMfaConfigs")
+
+  createdRoleTypes                role_type[]                      @relation("CreatedRoleTypes")
+  modifiedRoleTypes               role_type[]                      @relation("ModifiedRoleTypes")
+
+  createdRoles                    role[]                           @relation("CreatedRoles")
+  modifiedRoles                   role[]                           @relation("ModifiedRoles")
+
+  createdRolePermissions          role_permissions[]               @relation("CreatedRolePermissions")
+  modifiedRolePermissions         role_permissions[]               @relation("ModifiedRolePermissions")
+
+  createdModuleNames              module_names[]                   @relation("CreatedModuleNames")
+  modifiedModuleNames             module_names[]                   @relation("ModifiedModuleNames")
+
+  createdGroupTypes               group_type[]                     @relation("CreatedGroupTypes")
+  modifiedGroupTypes              group_type[]                     @relation("ModifiedGroupTypes")
+
+  createdGroups                   groups[]                         @relation("CreatedGroups")
+  modifiedGroups                  groups[]                         @relation("ModifiedGroups")
+
+  createdDepartments              department[]                     @relation("CreatedDepartments")
+  modifiedDepartments             department[]                     @relation("ModifiedDepartments")
+
+  createdApplications             applications[]                   @relation("CreatedApplications")
+  modifiedApplications            applications[]                   @relation("ModifiedApplications")
+
+  createdAppWhitelistIps          application_whitelist_ip[]       @relation("CreatedApplicationWhitelistIps")
+  modifiedAppWhitelistIps         application_whitelist_ip[]       @relation("ModifiedApplicationWhitelistIps")
+
+  createdGroupAppMappings         group_application_mapping[]      @relation("CreatedGroupApplicationMappings")
+  modifiedGroupAppMappings        group_application_mapping[]      @relation("ModifiedGroupApplicationMappings")
+
+  createdSamlConfigs              saml_config[]                    @relation("CreatedSamlConfigs")
+  modifiedSamlConfigs             saml_config[]                    @relation("ModifiedSamlConfigs")
+
+  createdWsFedConfigs             ws_fed_config[]                  @relation("CreatedWsFedConfigs")
+  modifiedWsFedConfigs            ws_fed_config[]                  @relation("ModifiedWsFedConfigs")
+
+  createdOidcConfigs              oidc_config[]                    @relation("CreatedOidcConfigs")
+  modifiedOidcConfigs             oidc_config[]                    @relation("ModifiedOidcConfigs")
+
+  createdOauthConfigs             oauth_config[]                   @relation("CreatedOauthConfigs")
+  modifiedOauthConfigs            oauth_config[]                   @relation("ModifiedOauthConfigs")
+
+  createdAuditLogs                audit_logs[]                     @relation("CreatedAuditLogs")
+
+  createdEmailTemplates           email_templates[]                @relation("CreatedEmailTemplates")
+  modifiedEmailTemplates          email_templates[]                @relation("ModifiedEmailTemplates")
+
+  createdReportSchedulers         report_scheduler[]               @relation("CreatedReportSchedulers")
+  modifiedReportSchedulers        report_scheduler[]               @relation("ModifiedReportSchedulers")
+
+  createdDomains                  domain[]                         @relation("CreatedDomains")
+  modifiedDomains                 domain[]                         @relation("ModifiedDomains")
+
+  createdDomainMappings           domain_grp_dpt_app_mapping[]     @relation("CreatedDomainGrpDptAppMappings")
+  modifiedDomainMappings          domain_grp_dpt_app_mapping[]     @relation("ModifiedDomainGrpDptAppMappings")
+
+  createdPolicies                 policy[]                         @relation("CreatedPolicies")
+  modifiedPolicies                policy[]                         @relation("ModifiedPolicies")
+
+  createdLockoutHistories         account_lockout_history[]        @relation("CreatedAccountLockoutHistories")
+  modifiedLockoutHistories        account_lockout_history[]        @relation("ModifiedAccountLockoutHistories")
+
+  createdSecurityAlerts           security_alerts[]                @relation("CreatedSecurityAlerts")
+  modifiedSecurityAlerts          security_alerts[]                @relation("ModifiedSecurityAlerts")
+
+  createdDirectoryIntegrations    directory_integration[]          @relation("CreatedDirectoryIntegrations")
+  modifiedDirectoryIntegrations   directory_integration[]          @relation("ModifiedDirectoryIntegrations")
+
+  createdClientUsers              client_users[]                   @relation("CreatedClientUsers")
+  modifiedClientUsers             client_users[]                   @relation("ModifiedClientUsers")
+
+  createdClientMfaConfigs         client_mfa_config[]              @relation("CreatedClientMfaConfigs")
+  modifiedClientMfaConfigs        client_mfa_config[]              @relation("ModifiedClientMfaConfigs")
+
+  @@map("users")
+  @@index([full_name])
+  @@index([email])
+  @@index([login_name])
+  @@index([status])
+  @@index([last_login])
+  @@index([created_at])
+  @@index([created_by])
+  @@index([modified_by])
+
+  // Composite indexes for workload reduction
+  @@index([status, last_login]) // For querying active users by recent activity
+  @@index([email, status]) // For unique email lookups with status filter
+  @@index([created_by, created_at]) // For audit trails by creator and time
+  @@index([user_type, status]) // For tenant-specific user type queries
+  @@index([role_id, status]) // For role-based active user lookups
+  @@index([group_id, status]) // For group-based active user lookups
+  @@index([department_id, status]) // For department-based active user lookups
+}
+
+model session {
+  id           String        @id @default(uuid()) @db.Uuid
+  user_id      String        @db.Uuid
+  token_hash   String?       @unique @db.VarChar(255)
+  session_type session_type_enum?
+  ip_address   String        @db.VarChar(255)
+  browser_info String        @db.VarChar(255)
+  location     String        @db.VarChar(255)
+  is_revoked   Boolean?      @default(false)
+  revoked_at   DateTime?     @default(now())
+  status       session_status_enum
+  expires_at   DateTime
+  created_at   DateTime      @default(now())
+  created_by   String        @db.Uuid
+
+  user               users         @relation("SessionUser", fields: [user_id], references: [id])
+  created_by_user    users         @relation("SessionCreatedBy", fields: [created_by], references: [id])
+
+  @@map("session")
+  @@index([user_id])
+  @@index([token_hash])
+  @@index([session_type])
+  @@index([ip_address])
+  @@index([status])
+  @@index([expires_at])
+  @@index([created_at])
+  // Composite indexes for workload reduction
+  @@index([user_id, status, expires_at]) // For active session queries by user and expiry
+  @@index([user_id, created_at]) // For session history by user and time
+  @@index([ip_address, status]) // For IP-based active session checks
+  @@index([created_by, created_at]) // For audit of session creations
+}
+
+model password_history {
+  id                        String   @id @default(uuid()) @db.Uuid
+  tenant_password_config_id String?  @db.Uuid
+  user_id                   String   @db.Uuid
+  password_hash             String   @db.VarChar(255)
+  status                    Boolean? @default(true)
+  created_at                DateTime @default(now())
+  created_by                String   @db.Uuid
+  modified_at               DateTime @default(now())
+  modified_by               String   @db.Uuid
+
+  user                      users                  @relation("PasswordHistoryUser", fields: [user_id], references: [id])
+  tenant_password_config    tenant_password_config? @relation("TenantPasswordConfigPasswordHistory", fields: [tenant_password_config_id], references: [id])
+  created_by_user           users                  @relation("PasswordHistoryCreatedBy", fields: [created_by], references: [id])
+  modified_by_user          users                  @relation("PasswordHistoryModifiedBy", fields: [modified_by], references: [id])
+
+  @@map("password_history")
+  @@index([user_id])
+  @@index([tenant_password_config_id])
+  // Composite indexes for workload reduction
+  @@index([user_id, created_at]) // For password history timeline per user
+  @@index([tenant_password_config_id, user_id, status]) // For policy-specific history with status
+  @@index([created_by, created_at]) // For audit of password changes
+  @@index([modified_by, modified_at]) // For tracking modifications
+}
+
+model tenant_password_config {
+  id                        String   @id @default(uuid()) @db.Uuid
+  tenant_id                 String   @db.Uuid
+  password_min_length       Int      @default(8)
+  password_expiry_days      Int      @default(90)
+  allowed_special_characters Boolean?
+  password_history_count    Int
+  require_uppercase_letter  Boolean?
+  require_lowercase_letter  Boolean?
+  max_failed_attempts       Int
+  require_number            Boolean?
+  require_special_character Boolean?
+  lockout_duration          Int
+  block_common_password     Boolean?
+  disallow_username         Boolean?
+  status                    Boolean?
+  created_at                DateTime @default(now())
+  created_by                String   @db.Uuid
+  modified_at               DateTime @default(now())
+  modified_by               String   @db.Uuid
+
+  tenant         users @relation("TenantPasswordConfig", fields: [tenant_id], references: [id])
+  created_by_user            users?                 @relation("CreatedTenantPasswordConfigs", fields: [created_by], references: [id])
+  modified_by_user           users?                 @relation("ModifiedTenantPasswordConfigs", fields: [modified_by], references: [id])
+  password_histories password_history[] @relation("TenantPasswordConfigPasswordHistory")
+
+  @@map("tenant_password_config")
+  @@index([tenant_id])
+  @@index([password_history_count])
+  @@index([max_failed_attempts])
+  @@index([lockout_duration])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, status]) // For tenant-specific active configs
+  @@index([created_by, created_at]) // For audit trails
+  @@index([modified_by, modified_at]) // For modification tracking
+}
+
+model tenant_general_config {
+  id                                String   @id @default(uuid()) @db.Uuid
+  tenant_id                         String   @db.Uuid
+  two_fa_disable                    Boolean?
+  subscription_notification_duration String?
+  subscription_email_notification   Boolean?
+  created_at                        DateTime @default(now())
+  created_by                        String   @db.Uuid
+  modified_at                       DateTime @default(now())
+  modified_by                       String   @db.Uuid
+
+  tenant         users @relation("TenantGeneralConfig", fields: [tenant_id], references: [id])
+  created_by_user users? @relation("CreatedTenantGeneralConfigs", fields: [created_by], references: [id])
+  modified_by_user users? @relation("ModifiedTenantGeneralConfigs", fields: [modified_by], references: [id])
+
+  @@map("tenant_general_config")
+  @@index([tenant_id])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, two_fa_disable]) // For quick tenant 2FA status checks
+  @@index([created_by, created_at]) // For creation audit
+  @@index([modified_by, modified_at]) // For modification audit
+}
+
+model user_group_mapping {
+  id          String   @id @default(uuid()) @db.Uuid
+  user_id     String   @db.Uuid
+  group_id    String   @db.Uuid
+  created_at  DateTime @default(now())
+  created_by  String   @db.Uuid
+  modified_at DateTime @default(now())
+  modified_by String   @db.Uuid
+
+  user             users    @relation("UserGroupMappingUser", fields: [user_id], references: [id])
+  group            groups   @relation("GroupUserGroupMapping", fields: [group_id], references: [group_id])
+  created_by_user  users?   @relation("CreatedUserGroupMappings", fields: [created_by], references: [id])
+  modified_by_user users?   @relation("ModifiedUserGroupMappings", fields: [modified_by], references: [id])
+
+  @@map("user_group_mapping")
+  @@index([user_id])
+  @@index([group_id])
+  // Composite indexes for workload reduction
+  @@index([user_id, group_id]) // For unique user-group membership checks
+  @@index([group_id, user_id]) // For group membership queries
+  @@index([created_by, created_at]) // For mapping creation audit
+  @@index([modified_by, modified_at]) // For modification audit
+}
+
+model user_mfa_config {
+  id                      String   @id @default(uuid()) @db.Uuid
+  user_id                 String   @db.Uuid
+  tenant_id               String   @db.Uuid
+  policy_name             String   @db.VarChar(255)
+  description             String?
+  method_type             mfa_method_type_enum
+  provider                String   @db.VarChar(255)
+  is_method_enabled       Boolean? @default(true)
+  enforcement_level       mfa_enforcement_level_enum
+  device_trust_required   Boolean? @default(false)
+  session_timeout_minutes Int?     @default(30)
+  status                  String
+  created_at              DateTime @default(now())
+  created_by              String   @db.Uuid
+  modified_at             DateTime @default(now())
+  modified_by             String   @db.Uuid
+
+  user             users    @relation("UserMfaConfigUser", fields: [user_id], references: [id])
+  tenant           users    @relation("UserMfaConfigTenant", fields: [tenant_id], references: [id])
+  created_by_user  users?   @relation("CreatedUserMfaConfigs", fields: [created_by], references: [id])
+  modified_by_user users?   @relation("ModifiedUserMfaConfigs", fields: [modified_by], references: [id])
+
+  @@map("user_mfa_config")
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([policy_name])
+  @@index([method_type])
+  // Composite indexes for workload reduction
+  @@index([user_id, tenant_id, status]) // For user-tenant MFA status queries
+  @@index([tenant_id, method_type, enforcement_level]) // For tenant policy enforcement lookups
+  @@index([created_by, created_at]) // For creation audit
+  @@index([modified_by, modified_at]) // For modification audit
+}
+
+model role_type {
+  role_type_id String   @id @default(uuid()) @db.Uuid
+  name         String   @unique @db.VarChar(255)
+  description  String   @db.VarChar(255)
+  status       role_status_enum
+  created_at   DateTime @default(now())
+  created_by   String   @db.Uuid
+  modified_at  DateTime @default(now())
+  modified_by  String   @db.Uuid
+
+  roles        role[]   @relation("RoleTypeRoles")
+  created_by_user users? @relation("CreatedRoleTypes", fields: [created_by], references: [id])
+  modified_by_user users? @relation("ModifiedRoleTypes", fields: [modified_by], references: [id])
+
+  @@map("role_type")
+  @@index([name])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([status, name]) // For active role type lookups
+  @@index([created_by, created_at]) // For audit
+  @@index([modified_by, modified_at]) // For modification tracking
+}
+
+model role {
+  role_id         String   @id @default(uuid()) @db.Uuid
+  name            String   @unique @db.VarChar(255)
+  role_type_id    String   @db.Uuid
+  role_type_name  String   @db.VarChar(255)
+  description     String   @db.VarChar(255)
+  assigned_users  Int?     @default(0)
+  assigned_groups Int?     @default(0)
+  status          role_status_enum
+  created_at      DateTime @default(now())
+  created_by      String   @db.Uuid
+  modified_at     DateTime @default(now())
+  modified_by     String   @db.Uuid
+
+  role_type       role_type @relation("RoleTypeRoles", fields: [role_type_id], references: [role_type_id])
+  role_permissions role_permissions[] @relation("RolePermissionsRole")
+  users           users[]  @relation("UserBelongsToRole")
+  created_by_user users? @relation("CreatedRoles", fields: [created_by], references: [id])
+  modified_by_user users? @relation("ModifiedRoles", fields: [modified_by], references: [id])
+
+  @@map("role")
+  @@index([name])
+  @@index([role_type_id])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([role_type_id, status]) // For role type-specific active roles
+  @@index([status, assigned_users]) // For active roles by user count
+  @@index([created_by, created_at]) // For creation audit
+  @@index([modified_by, modified_at]) // For modification audit
+}
+
+model role_permissions {
+  id               String   @id @default(uuid()) @db.Uuid
+  role_id          String   @db.Uuid
+  module_name      String   @db.VarChar(255)
+  permission_type  String
+  permission_level String
+  status           role_status_enum
+  created_at       DateTime @default(now())
+  created_by       String   @db.Uuid
+  modified_at      DateTime @default(now())
+  modified_by      String   @db.Uuid
+
+  role             role     @relation("RolePermissionsRole", fields: [role_id], references: [role_id])
+  created_by_user  users?   @relation("CreatedRolePermissions", fields: [created_by], references: [id])
+  modified_by_user users?   @relation("ModifiedRolePermissions", fields: [modified_by], references: [id])
+
+  @@map("role_permissions")
+  @@index([role_id])
+  @@index([module_name])
+  @@index([permission_level])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([role_id, module_name, status]) // For role-module permission checks
+  @@index([module_name, permission_level]) // For module-level access queries
+  @@index([created_by, created_at]) // For audit
+  @@index([modified_by, modified_at]) // For tracking changes
+}
+
+model module_names {
+  id                String   @id @default(uuid()) @db.Uuid
+  parent_module_id  String   @default("00000000-0000-0000-0000-000000000000") @db.Uuid
+  child_module_id   String   @default("00000000-0000-0000-0000-000000000001") @db.Uuid
+  name              String   @unique @db.VarChar(255)
+  permission_level  String
+  status            role_status_enum
+  created_at        DateTime @default(now())
+  created_by        String   @db.Uuid
+  modified_at       DateTime @default(now())
+  modified_by       String   @db.Uuid
+
+  created_by_user   users?   @relation("CreatedModuleNames", fields: [created_by], references: [id])
+  modified_by_user  users?   @relation("ModifiedModuleNames", fields: [modified_by], references: [id])
+
+  @@map("module_names")
+  @@index([parent_module_id])
+  @@index([child_module_id])
+  @@index([name])
+  @@index([permission_level])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([parent_module_id, child_module_id, status]) // For hierarchical module queries
+  @@index([name, permission_level]) // For module permission lookups
+  @@index([created_by, created_at]) // For audit
+  @@index([modified_by, modified_at]) // For change
+}
+
+model group_type {
+  group_type_id String   @id @default(uuid()) @db.Uuid
+  name          String   @unique @db.VarChar(255)
+  description   String   @db.VarChar(255)
+  status        group_status_enum
+  created_at    DateTime @default(now())
+  created_by    String   @db.Uuid
+  modified_at   DateTime @default(now())
+  modified_by   String   @db.Uuid
+
+  groups        groups[] @relation("GroupTypeGroups")
+  created_by_user users? @relation("CreatedGroupTypes", fields: [created_by], references: [id])
+  modified_by_user users? @relation("ModifiedGroupTypes", fields: [modified_by], references: [id])
+
+  @@map("group_type")
+  @@index([name])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([status, name]) // For active group types
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Tracking
+}
+
+model groups {
+  group_id      String   @id @default(uuid()) @db.Uuid
+  name          String   @unique @db.VarChar(255)
+  group_type_id String   @db.Uuid
+  group_type_name String @db.VarChar(255)
+  assign_users  Int?     @default(0)
+  status        group_status_enum?
+  created_at    DateTime @default(now())
+  created_by    String   @db.Uuid
+  modified_at   DateTime @default(now())
+  modified_by   String   @db.Uuid
+
+  group_type              group_type               @relation("GroupTypeGroups", fields: [group_type_id], references: [group_type_id])
+  user_group_mappings     user_group_mapping[]     @relation("GroupUserGroupMapping")
+  applications            applications[]           @relation("ApplicationGroup")
+  audit_logs              audit_logs[]             @relation("AuditLogGroup")
+  group_application_mappings group_application_mapping[] @relation("GroupApplicationMappingGroup")
+  users                   users[]                  @relation("UserBelongsToGroup")
+  domain_grp_dpt_app_mappings domain_grp_dpt_app_mapping[] @relation("DomainGrpDptAppMappingGroup")
+  client_audit_logs_groups client_audit_logs[]     @relation("ClientAuditLogsGroup")
+  created_by_user         users?                   @relation("CreatedGroups", fields: [created_by], references: [id])
+  modified_by_user        users?                   @relation("ModifiedGroups", fields: [modified_by], references: [id])
+
+  @@map("groups")
+  @@index([name])
+  @@index([group_type_id])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([group_type_id, status]) // For type-specific active groups
+  @@index([status, assign_users]) // For active groups by user count
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model department {
+  id             String   @id @default(uuid()) @db.Uuid
+  user_id        String   @db.Uuid
+  tenant_id      String   @db.Uuid
+  department_name String  @db.VarChar(255)
+  department_code String?  @unique @db.VarChar(255)
+  description    String   @db.VarChar(255)
+  status         role_status_enum
+  created_at     DateTime @default(now())
+  created_by     String   @db.Uuid
+  modified_at    DateTime @default(now())
+  modified_by    String   @db.Uuid
+
+  user           users    @relation("DepartmentToUsers", fields: [user_id], references: [id])
+  tenant         users    @relation("DepartmentTenant", fields: [tenant_id], references: [id])
+  applications   applications[] @relation("ApplicationDepartment")
+  audit_logs     audit_logs[] @relation("AuditLogDepartment")
+  users          users[]     @relation("UserBelongsToDepartment")
+  domain_grp_dpt_app_mappings domain_grp_dpt_app_mapping[] @relation("DomainGrpDptAppMappingDepartment")
+  client_audit_logs_departments client_audit_logs[] @relation("ClientAuditLogsDepartment")
+  created_by_user users?  @relation("CreatedDepartments", fields: [created_by], references: [id])
+  modified_by_user users? @relation("ModifiedDepartments", fields: [modified_by], references: [id])
+
+  @@map("department")
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([department_name])
+  @@index([department_code])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, status]) // Tenant-specific active departments
+  @@index([status, department_name]) // Active department lookups
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Tracking
+}
+
+model applications {
+  id                  String   @id @default(uuid()) @db.Uuid
+  user_id             String   @db.Uuid
+  tenant_id           String   @db.Uuid
+  application_name    String   @db.VarChar(255)
+  application_type    application_type_enum
+  application_url     String   @db.VarChar(255)
+  application_icon    Bytes
+  description         String   @db.VarChar(255)
+  protocol            protocol_enum
+  group_id            String   @db.Uuid
+  department_id       String   @db.Uuid
+  redirect_url        String   @db.VarChar(255)
+  client_id           String   @db.VarChar(255)
+  client_secret       String   @db.VarChar(255)
+  encryption_certificate String @db.VarChar(255)
+  is_favorite         Boolean? @default(false)
+  status              role_status_enum
+  mfa_enabled         String
+  created_at          DateTime @default(now())
+  created_by          String   @db.Uuid
+  modified_at         DateTime @default(now())
+  modified_by         String   @db.Uuid
+
+  user                users    @relation("ApplicationUser", fields: [user_id], references: [id])
+  tenant              users    @relation("ApplicationTenant", fields: [tenant_id], references: [id])
+  group               groups     @relation("ApplicationGroup",             fields: [group_id],      references: [group_id])
+  department          department @relation("ApplicationDepartment",       fields: [department_id], references: [id])
+  application_whitelist_ips application_whitelist_ip[] @relation("ApplicationWhitelistIpApplication")
+  group_application_mappings group_application_mapping[] @relation("GroupApplicationMappingApp")
+  saml_configs        saml_config[] @relation("SamlConfigApplication")
+  ws_fed_configs      ws_fed_config[] @relation("WsFedConfigApplication")
+  oidc_configs        oidc_config[] @relation("OidcConfigApplication")
+  oauth_configs       oauth_config[] @relation("OauthConfigApplication")
+  created_by_user     users?   @relation("CreatedApplications", fields: [created_by], references: [id])
+  modified_by_user    users?   @relation("ModifiedApplications", fields: [modified_by], references: [id])
+
+  domain_grp_dpt_app_mappings domain_grp_dpt_app_mapping[] @relation("DomainGrpDptAppMappingApplication")
+
+  @@map("applications")
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([application_name])
+  @@index([application_type])
+  @@index([protocol])
+  @@index([group_id])
+  @@index([department_id])
+  @@index([client_id])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, status]) // Tenant active apps
+  @@index([user_id, status]) // User-specific app queries
+  @@index([group_id, status]) // Group-app mappings
+  @@index([department_id, status]) // Department-app mappings
+  @@index([protocol, status]) // Protocol-specific active apps
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model application_whitelist_ip {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenant_id     String   @db.Uuid
+  application_id String  @db.Uuid
+  ip            String   @db.VarChar(255)
+  description   String?
+  status        Boolean?
+  created_at    DateTime @default(now())
+  created_by    String   @db.Uuid
+  modified_at   DateTime @default(now())
+  modified_by   String   @db.Uuid
+
+  tenant        users    @relation("ApplicationWhitelistIpTenant", fields: [tenant_id], references: [id])
+  application   applications @relation("ApplicationWhitelistIpApplication", fields: [application_id], references: [id])
+  created_by_user users? @relation("CreatedApplicationWhitelistIps", fields: [created_by], references: [id])
+  modified_by_user users? @relation("ModifiedApplicationWhitelistIps", fields: [modified_by], references: [id])
+
+  @@map("application_whitelist_ip")
+  @@index([tenant_id])
+  @@index([application_id])
+  @@index([ip])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, application_id, status]) // Tenant-app IP checks
+  @@index([application_id, ip]) // App-specific IP lookups
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Tracking
+}
+
+model group_application_mapping {
+  id         String   @id @default(uuid()) @db.Uuid
+  group_id   String   @db.Uuid
+  app_id     String   @db.Uuid
+  status     role_status_enum
+  created_at DateTime @default(now())
+  created_by String   @db.Uuid
+  modified_at DateTime @default(now())
+  modified_by String   @db.Uuid
+
+  group            groups   @relation("GroupApplicationMappingGroup", fields: [group_id], references: [group_id])
+  application      applications @relation("GroupApplicationMappingApp", fields: [app_id], references: [id])
+  created_by_user  users?   @relation("CreatedGroupApplicationMappings", fields: [created_by], references: [id])
+  modified_by_user users?   @relation("ModifiedGroupApplicationMappings", fields: [modified_by], references: [id])
+
+  @@map("group_application_mapping")
+  @@index([group_id])
+  @@index([app_id])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([group_id, app_id, status]) // Unique group-app active mappings
+  @@index([app_id, group_id]) // App-group queries
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model saml_config {
+  id                      String   @id @default(uuid()) @db.Uuid
+  user_id                 String   @db.Uuid
+  application_id          String   @db.Uuid
+  display_name            String   @db.VarChar(255)
+  sp_entity_id            String   @db.VarChar(255)
+  acs_url                 String   @db.VarChar(255)
+  audience_uri            String?
+  single_logout_url       String?
+  signed_request          Boolean? @default(false)
+  sign_response           Boolean? @default(false)
+  sign_assertion          Boolean? @default(false)
+  signature_algorithm     String?  @default("RSA-SHA256")
+  encrypt_assertion       Boolean? @default(false)
+  force_authentication    Boolean? @default(false)
+  show_dashboard          Boolean? @default(true)
+  override_relay_state    Boolean? @default(false)
+  saml_validity_period    Int?     @default(60)
+  logout_binding          String?  @default("POST")
+  idp_logout_binding      String?  @default("POST")
+  name_id                 String?  @default("Email")
+  name_id_format          saml_name_id_format_enum? @default(EMAIL)
+  mfa_required            Boolean? @default(false)
+  ip_whitelist            String?
+  session_timeout         Int?     @default(30)
+  provisioning_enabled    Boolean? @default(false)
+  provisioning_type       provisioning_type_enum? @default(MANUAL)
+  idp_metadaurl           String?
+  sp_metadaxml            String?
+  status                  role_status_enum
+  created_at              DateTime @default(now())
+  created_by              String   @db.Uuid
+  modified_at             DateTime @default(now())
+  modified_by             String   @db.Uuid
+
+  user             users        @relation("SamlConfigUser", fields: [user_id], references: [id])
+  application      applications @relation("SamlConfigApplication", fields: [application_id], references: [id])
+  created_by_user  users?       @relation("CreatedSamlConfigs", fields: [created_by], references: [id])
+  modified_by_user users?       @relation("ModifiedSamlConfigs", fields: [modified_by], references: [id])
+
+  @@map("saml_config")
+  @@index([user_id])
+  @@index([application_id])
+  @@index([display_name])
+  @@index([sp_entity_id])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([application_id, status]) // App-specific SAML configs
+  @@index([user_id, status]) // User SAML configs
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model ws_fed_config {
+  id                 String   @id @default(uuid()) @db.Uuid
+  user_id            String   @db.Uuid
+  application_id     String   @db.Uuid
+  display_name       String   @db.VarChar(255)
+  realm              String   @db.VarChar(255)
+  reply_url          String   @db.VarChar(255)
+  home_realm         String?
+  token_type         token_type_enum? @default(SAML2)
+  token_lifetime     Int?     @default(60)
+  signature_algorithm String?  @default("RSA-SHA256")
+  encrypt_token      Boolean? @default(false)
+  force_authentication Boolean? @default(false)
+  show_dashboard     Boolean? @default(true)
+  idp_login          Boolean? @default(false)
+  name_id_claim      String?  @default("email")
+  email_claim        String?  @default("email")
+  group_claim        String?  @default("groups")
+  custom_claims      String?
+  mfa_required       Boolean? @default(false)
+  ip_whitelist       String?
+  session_timeout    Int?     @default(30)
+  metadaurl          String?
+  metadaxml          String?
+  signing_certificate String?
+  status             role_status_enum
+  created_at         DateTime @default(now())
+  created_by         String   @db.Uuid
+  modified_at        DateTime @default(now())
+  modified_by        String   @db.Uuid
+
+  user             users        @relation("WsFedConfigUser", fields: [user_id], references: [id])
+  application      applications @relation("WsFedConfigApplication", fields: [application_id], references: [id])
+  created_by_user  users?       @relation("CreatedWsFedConfigs", fields: [created_by], references: [id])
+  modified_by_user users?       @relation("ModifiedWsFedConfigs", fields: [modified_by], references: [id])
+
+  @@map("ws_fed_config")
+  @@index([user_id])
+  @@index([application_id])
+  @@index([display_name])
+  @@index([realm])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([application_id, status]) // App WS-Fed configs
+  @@index([user_id, status]) // User WS-Fed configs
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model oidc_config {
+  id                 String   @id @default(uuid()) @db.Uuid
+  user_id            String   @db.Uuid
+  application_id     String   @db.Uuid
+  display_name       String   @db.VarChar(255)
+  client_id          String   @unique @db.VarChar(255)
+  client_secret      String   @db.VarChar(255)
+  redirect_uris      String   @db.VarChar(255)
+  description        String?
+  id_token_expiry    Int?     @default(60)
+  access_token_expiry Int?    @default(60)
+  refresh_token_expiry Int
+  signature_algorithm String?  @default("RS256")
+  subject_type       String?  @default("public")
+  primary_idp        String?  @default("Internal")
+  force_authentication Boolean? @default(false)
+  show_dashboard     Boolean? @default(true)
+  logout_url         String?
+  scopes             String?  @default("openid profile email")
+  custom_claims      String?
+  user_mapping       Boolean? @default(false)
+  mfa_required       Boolean? @default(false)
+  token_reuse        Boolean? @default(false)
+  ip_whitelist       String?
+  session_timeout    Int?     @default(30)
+  authorization_endpoint String   @db.VarChar(255)
+  token_endpoint     String   @db.VarChar(255)
+  user_info_endpoint String   @db.VarChar(255)
+  jwks_uri           String   @db.VarChar(255)
+  status             role_status_enum
+  created_at         DateTime @default(now())
+  created_by         String   @db.Uuid
+  modified_at        DateTime @default(now())
+  modified_by        String   @db.Uuid
+
+  user             users        @relation("OidcConfigUser", fields: [user_id], references: [id])
+  application      applications @relation("OidcConfigApplication", fields: [application_id], references: [id])
+  created_by_user  users?       @relation("CreatedOidcConfigs", fields: [created_by], references: [id])
+  modified_by_user users?       @relation("ModifiedOidcConfigs", fields: [modified_by], references: [id])
+
+  @@map("oidc_config")
+  @@index([user_id])
+  @@index([application_id])
+  @@index([display_name])
+  @@index([client_id])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([application_id, status]) // App OIDC configs
+  @@index([client_id, status]) // Unique client ID lookups
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model oauth_config {
+  id                      String   @id @default(uuid()) @db.Uuid
+  user_id                 String   @db.Uuid
+  application_id          String   @db.Uuid
+  display_name            String   @db.VarChar(255)
+  client_id               String   @unique @db.VarChar(255)
+  client_secret           String   @db.VarChar(255)
+  redirect_uris           String   @db.VarChar(255)
+  description             String?
+  access_token_expiry     Int?     @default(60)
+  refresh_token_expiry    Int
+  token_format            String?  @default("JWT")
+  signature_algorithm     String?  @default("RS256")
+  grant_types             String
+  pkce_required           Boolean? @default(true)
+  consent_required        Boolean? @default(true)
+  allowed_scopes          String
+  default_scopes          String
+  scope_description       String?
+  mfa_required            Boolean? @default(false)
+  ip_whitelist            String?
+  token_reuse             Boolean? @default(false)
+  rate_limiting           Boolean? @default(false)
+  authorization_endpoint  String   @db.VarChar(255)
+  token_endpoint          String   @db.VarChar(255)
+  introspection_endpoint  String   @db.VarChar(255)
+  revocation_endpoint     String   @db.VarChar(255)
+  status                  role_status_enum
+  created_at              DateTime @default(now())
+  created_by              String   @db.Uuid
+  modified_at             DateTime @default(now())
+  modified_by             String   @db.Uuid
+
+  user             users        @relation("OauthConfigUser", fields: [user_id], references: [id])
+  application      applications @relation("OauthConfigApplication", fields: [application_id], references: [id])
+  created_by_user  users?       @relation("CreatedOauthConfigs", fields: [created_by], references: [id])
+  modified_by_user users?       @relation("ModifiedOauthConfigs", fields: [modified_by], references: [id])
+
+  @@map("oauth_config")
+  @@index([user_id])
+  @@index([application_id])
+  @@index([display_name])
+  @@index([client_id])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([application_id, status]) // App OAuth configs
+  @@index([client_id, status]) // Unique client ID lookups
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model help_and_support {
+  ticket_id           String   @id @default(uuid()) @db.Uuid
+  ticket_code         String   @db.VarChar(255)
+  description         String   @db.VarChar(255)
+  email               String   @db.VarChar(255)
+  phone_number        String   @db.VarChar(255)
+  requested_by        String   @db.VarChar(255)
+  requested_user_type String
+  requester_user_id   String   @db.Uuid
+  document_upload     Bytes
+  date                DateTime @default(now())
+
+  requester_user      users    @relation("HelpAndSupportRequester", fields: [requester_user_id], references: [id])
+
+  @@map("help_and_support")
+  @@index([ticket_id])
+  @@index([email])
+  @@index([requested_by])
+  @@index([requester_user_id])
+  // Composite indexes for workload reduction
+  @@index([requester_user_id, date]) // User ticket history
+  @@index([email, date]) // Email-based ticket queries
+}
+
+model audit_logs {
+  audit_log_id   String   @id @default(uuid()) @db.Uuid
+  user_id        String   @db.Uuid
+  actor_name     String   @db.VarChar(255)
+  role           String   @db.VarChar(255)
+  group_id       String   @db.Uuid
+  department_id  String   @db.Uuid
+  module         String   @db.VarChar(255)
+  target_object  String   @db.VarChar(255)
+  description    String   @db.VarChar(255)
+  ip_address     String   @db.VarChar(255)
+  location       String   @db.VarChar(255)
+  browser        String?
+  device_type    String?
+  os             String?
+  status         String
+  last_login     DateTime?
+  created_at     DateTime @default(now())
+  created_by     String   @db.Uuid
+
+  user           users      @relation("AuditLogUser", fields: [user_id], references: [id])
+  group          groups     @relation("AuditLogGroup", fields: [group_id], references: [group_id])
+  department     department @relation("AuditLogDepartment", fields: [department_id], references: [id])
+  created_by_user users    @relation("CreatedAuditLogs", fields: [created_by], references: [id])
+
+  @@map("audit_logs")
+  @@index([audit_log_id])
+  @@index([user_id])
+  @@index([group_id])
+  @@index([department_id])
+  @@index([ip_address])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([user_id, created_at]) // User audit timeline
+  @@index([group_id, created_at]) // Group audit
+  @@index([department_id, created_at]) // Department audit
+  @@index([module, status, created_at]) // Module-specific activity
+  @@index([created_by, created_at]) // Creation audit
+  @@index([ip_address, status]) // IP-based logs
+}
+
+model notifications {
+  notification_id   String            @id @default(uuid()) @db.Uuid
+  notification_type String?
+  user_id           String?           @db.Uuid
+  tenant_id         String?           @db.Uuid
+  tenant_name       String            @db.VarChar(255)
+  description       String            @db.VarChar(255)
+  is_read           Boolean?          @default(false)
+  is_archive        Boolean?          @default(true)
+  date              DateTime          @default(now())
+
+  user              users?            @relation("NotificationUser", fields: [user_id], references: [id])
+  tenant            users?            @relation("NotificationTenant", fields: [tenant_id], references: [id])
+
+  @@map("notifications")
+  @@index([notification_id])
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([tenant_name])
+  @@index([is_read])
+  @@index([date])
+  // Composite indexes for workload reduction
+  @@index([user_id, is_read, date]) // User unread notifications
+  @@index([tenant_id, date]) // Tenant notifications timeline
+  @@index([notification_type, date]) // Type-based recent notifications
+  @@index([is_archive, date]) // Archived notifications
+}
+
+model email_templates {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenant_id   String   @db.Uuid
+  subject     String   @db.VarChar(255)
+  email_to    String   @db.VarChar(255)
+  email_cc    String?
+  email_bcc   String?
+  description String
+  status      Boolean? @default(true)
+  created_at  DateTime @default(now())
+  created_by  String?  @db.Uuid
+  modified_at DateTime @default(now())
+  modified_by String?  @db.Uuid
+
+  tenant         users @relation("EmailTemplatesTenant", fields: [tenant_id], references: [id])
+  created_by_user users? @relation("CreatedEmailTemplates", fields: [created_by], references: [id])
+  modified_by_user users? @relation("ModifiedEmailTemplates", fields: [modified_by], references: [id])
+
+  @@map("email_templates")
+  @@index([tenant_id])
+  @@index([subject])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, status]) // Tenant active templates
+  @@index([subject, status]) // Subject-based active templates
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model report_scheduler {
+  id                 String   @id @default(uuid()) @db.Uuid
+  user_id            String   @db.Uuid
+  tenant_id          String   @db.Uuid
+  filters            Json?
+  date_range         DateTime
+  frequency          frequency_enum
+  schedule_time      DateTime
+  email_template_id  String   @db.Uuid
+  last_run           DateTime?
+  next_run           DateTime?
+  status             String
+  created_at         DateTime @default(now())
+  created_by         String?  @db.Uuid
+  modified_at        DateTime @default(now())
+  modified_by        String?  @db.Uuid
+
+  user               users    @relation("ReportSchedulerUser", fields: [user_id], references: [id])
+  tenant             users    @relation("ReportSchedulerTenant", fields: [tenant_id], references: [id])
+  created_by_user    users?   @relation("CreatedReportSchedulers", fields: [created_by], references: [id])
+  modified_by_user   users?   @relation("ModifiedReportSchedulers", fields: [modified_by], references: [id])
+
+  @@map("report_scheduler")
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([date_range])
+  @@index([frequency])
+  @@index([next_run])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, status, next_run]) // Tenant scheduled reports
+  @@index([user_id, frequency]) // User report frequencies
+  @@index([email_template_id, status]) // Template-based active schedulers
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model domain {
+  id           String   @id @default(uuid()) @db.Uuid
+  user_id      String   @db.Uuid
+  tenant_id    String   @db.Uuid
+  domain_name  String   @unique @db.VarChar(255)
+  verified     Boolean?
+  status       String?
+  created_at   DateTime @default(now())
+  created_by   String   @db.Uuid
+  modified_at  DateTime @default(now())
+  modified_by  String   @db.Uuid
+
+  user         users    @relation("DomainUser", fields: [user_id], references: [id])
+  tenant       users    @relation("DomainTenant", fields: [tenant_id], references: [id])
+  domain_grp_dpt_app_mappings domain_grp_dpt_app_mapping[] @relation("DomainGrpDptAppMappingDomain")
+  created_by_user users? @relation("CreatedDomains", fields: [created_by], references: [id])
+  modified_by_user users? @relation("ModifiedDomains", fields: [modified_by], references: [id])
+
+  @@map("domain")
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([domain_name])
+  @@index([verified])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, status, verified]) // Tenant verified domains
+  @@index([domain_name, status]) // Domain status lookups
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model domain_grp_dpt_app_mapping {
+  id             String   @id @default(uuid()) @db.Uuid
+  domain_id      String   @db.Uuid
+  group_id       String?  @db.Uuid
+  department_id  String?  @db.Uuid
+  app_id         String?  @db.Uuid
+  assigned_by    String   @db.Uuid
+  status         String
+  created_at     DateTime @default(now())
+  created_by     String   @db.Uuid
+  modified_at    DateTime @default(now())
+  modified_by    String   @db.Uuid
+
+  domain         domain?       @relation("DomainGrpDptAppMappingDomain",      fields: [domain_id],     references: [id])
+  group          groups?       @relation("DomainGrpDptAppMappingGroup",       fields: [group_id],      references: [group_id])
+  department     department?   @relation("DomainGrpDptAppMappingDepartment",  fields: [department_id], references: [id])
+  application    applications? @relation("DomainGrpDptAppMappingApplication", fields: [app_id],        references: [id])
+
+  assigned_by_user users      @relation("AssignedByDomainMapping", fields: [assigned_by], references: [id])
+
+  created_by_user  users?     @relation("CreatedDomainGrpDptAppMappings", fields: [created_by],  references: [id])
+  modified_by_user users?     @relation("ModifiedDomainGrpDptAppMappings", fields: [modified_by], references: [id])
+
+  @@map("domain_grp_dpt_app_mapping")
+  @@index([domain_id])
+  @@index([group_id])
+  @@index([department_id])
+  @@index([app_id])
+  @@index([assigned_by])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([domain_id, status]) // Domain mappings by status
+  @@index([domain_id, group_id, status]) // Domain-group mappings
+  @@index([domain_id, department_id, status]) // Domain-dept mappings
+  @@index([domain_id, app_id, status]) // Domain-app mappings
+  @@index([assigned_by, created_at]) // Assignment audit
+  @@index([created_by, created_at]) // Creation audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model policy {
+  id          String   @id @default(uuid()) @db.Uuid
+  user_id     String   @db.Uuid
+  tenant_id   String   @db.Uuid
+  name        String   @db.VarChar(255)
+  type        String
+  status      role_status_enum
+  created_at  DateTime @default(now())
+  created_by  String   @db.Uuid
+  modified_at DateTime @default(now())
+  modified_by String   @db.Uuid
+
+  user             users    @relation("PolicyUser", fields: [user_id], references: [id])
+  tenant           users    @relation("PolicyTenant", fields: [tenant_id], references: [id])
+  created_by_user  users?   @relation("CreatedPolicies", fields: [created_by], references: [id])
+  modified_by_user users?   @relation("ModifiedPolicies", fields: [modified_by], references: [id])
+
+  @@map("policy")
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([name])
+  @@index([type])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, status]) // Tenant policies
+  @@index([user_id, type, status]) // User policy types
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model account_lockout_history {
+  id                    String   @id @default(uuid()) @db.Uuid
+  user_id               String   @db.Uuid
+  tenant_id             String   @db.Uuid
+  failed_attempt_count  Int
+  last_failed_at        DateTime?
+  lockout_duration      Int?
+  locked_at             DateTime?
+  unlock_at             DateTime?
+  lockout_reason        String?
+  status                Boolean?
+  created_at            DateTime @default(now())
+  created_by            String   @db.Uuid
+  modified_at           DateTime @default(now())
+  modified_by           String   @db.Uuid
+
+  user                  users    @relation("AccountLockoutHistoryUser", fields: [user_id], references: [id])
+  tenant                users    @relation("AccountLockoutHistoryTenant", fields: [tenant_id], references: [id])
+  created_by_user       users?   @relation("CreatedAccountLockoutHistories", fields: [created_by], references: [id])
+  modified_by_user      users?   @relation("ModifiedAccountLockoutHistories", fields: [modified_by], references: [id])
+
+  @@map("account_lockout_history")
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([failed_attempt_count])
+  @@index([locked_at])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([user_id, status, locked_at]) // User lockout status
+  @@index([tenant_id, status]) // Tenant lockouts
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model security_alerts {
+  id           String   @id @default(uuid()) @db.Uuid
+  user_id      String   @db.Uuid
+  tenant_id    String   @db.Uuid
+  alert_type   String
+  severity     String
+  resolved_at  DateTime?
+  status       String
+  created_at   DateTime @default(now())
+  created_by   String   @db.Uuid
+  modified_at  DateTime @default(now())
+  modified_by  String   @db.Uuid
+
+  user             users    @relation("SecurityAlertsUser", fields: [user_id], references: [id])
+  tenant           users    @relation("SecurityAlertsTenant", fields: [tenant_id], references: [id])
+  created_by_user  users?   @relation("CreatedSecurityAlerts", fields: [created_by], references: [id])
+  modified_by_user users?   @relation("ModifiedSecurityAlerts", fields: [modified_by], references: [id])
+
+  @@map("security_alerts")
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([alert_type])
+  @@index([severity])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, status, severity]) // Tenant alerts by severity
+  @@index([user_id, alert_type, status]) // User alert types
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model directory_integration {
+  id                   String   @id @default(uuid()) @db.Uuid
+  user_id              String   @db.Uuid
+  tenant_id            String   @db.Uuid
+  directory_name       String   @db.VarChar(255)
+  directory_type       String
+  provisioning_mode    String
+  primary_domain       String?
+  username             String?
+  is_default           Boolean? @default(false)
+  mfa_enforcement      String?
+  status               String
+  created_at           DateTime @default(now())
+  created_by           String   @db.Uuid
+  modified_at          DateTime @default(now())
+  modified_by          String   @db.Uuid
+
+  user             users    @relation("DirectoryIntegrationUser", fields: [user_id], references: [id])
+  tenant           users    @relation("DirectoryIntegrationTenant", fields: [tenant_id], references: [id])
+  created_by_user  users?   @relation("CreatedDirectoryIntegrations", fields: [created_by], references: [id])
+  modified_by_user users?   @relation("ModifiedDirectoryIntegrations", fields: [modified_by], references: [id])
+
+  @@map("directory_integration")
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([directory_name])
+  @@index([directory_type])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, status]) // Tenant directories
+  @@index([directory_type, status]) // Type-specific active directories
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model client_users {
+  id                    String    @id @default(uuid()) @db.Uuid
+  tenant_id             String    @db.Uuid
+  first_name            String    @db.VarChar(255)
+  last_name             String    @db.VarChar(255)
+  full_name             String    @db.VarChar(255)
+  email                 String    @db.VarChar(255)
+  phone_number          String    @db.VarChar(255)
+  password_hash         String    @db.VarChar(255)
+  is_2fa_enabled        Boolean?  @default(false)
+  status                Boolean?  @default(true)
+  forgot_password_token String?   @unique @db.VarChar(255)
+  created_at            DateTime  @default(now())
+  created_by            String?   @db.Uuid
+  modified_at           DateTime  @default(now())
+  modified_by           String?   @db.Uuid
+  deleted_at            DateTime?
+
+  tenant         users? @relation("ClientUsersTenant", fields: [tenant_id], references: [id])
+  client_audit_logs     client_audit_logs[] @relation("ClientAuditLogClientUser")
+  client_mfa_configs    client_mfa_config[] @relation("ClientMfaConfigToClientUser")
+  created_by_user       users? @relation("CreatedClientUsers", fields: [created_by], references: [id])
+  modified_by_user      users? @relation("ModifiedClientUsers", fields: [modified_by], references: [id])
+
+  @@map("client_users")
+  @@index([tenant_id])
+  @@index([full_name])
+  @@index([email])
+  @@index([status])
+  @@index([deleted_at])
+  // Composite indexes for workload reduction
+  @@index([tenant_id, status]) // Tenant active clients
+  @@index([email, status]) // Client email lookups
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model client_mfa_config {
+  id                      String   @id @default(uuid()) @db.Uuid
+  user_id                 String   @db.Uuid
+  tenant_id               String   @db.Uuid
+  policy_name             String   @db.VarChar(255)
+  method_type             String
+  is_method_enabled       Boolean? @default(true)
+  enforcement_level       String
+  device_trust_required   Boolean? @default(false)
+  status                  String
+  created_at              DateTime @default(now())
+  created_by              String   @db.Uuid
+  modified_at             DateTime @default(now())
+  modified_by             String   @db.Uuid
+
+  client_user             client_users @relation("ClientMfaConfigToClientUser", fields: [user_id], references: [id])
+  tenant_user             users @relation("ClientMfaConfigToTenantUser", fields: [tenant_id], references: [id])
+  created_by_user         users? @relation("CreatedClientMfaConfigs", fields: [created_by], references: [id])
+  modified_by_user        users? @relation("ModifiedClientMfaConfigs", fields: [modified_by], references: [id])
+
+  @@map("client_mfa_config")
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([policy_name])
+  @@index([method_type])
+  @@index([status])
+  // Composite indexes for workload reduction
+  @@index([user_id, tenant_id, status]) // Client-tenant MFA
+  @@index([tenant_id, method_type]) // Tenant MFA methods
+  @@index([created_by, created_at]) // Audit
+  @@index([modified_by, modified_at]) // Changes
+}
+
+model client_audit_logs {
+  audit_log_id   String   @id @default(uuid()) @db.Uuid
+  client_user_id String   @db.Uuid
+  actor_name     String   @db.VarChar(255)
+  role           String   @db.VarChar(255)
+  group_id       String   @db.Uuid
+  department_id  String   @db.Uuid
+  module         String   @db.VarChar(255)
+  target_object  String   @db.VarChar(255)
+  description    String   @db.VarChar(255)
+  ip_address     String   @db.VarChar(255)
+  status         String
+  created_at     DateTime @default(now())
+  created_by     String   @db.Uuid
+
+  client_user       client_users @relation("ClientAuditLogClientUser", fields: [client_user_id], references: [id])
+  group             groups       @relation("ClientAuditLogsGroup", fields: [group_id], references: [group_id])
+  department        department   @relation("ClientAuditLogsDepartment", fields: [department_id], references: [id])
+  created_by_user   users        @relation("ClientAuditLogsCreatedBy", fields: [created_by], references: [id])
+
+  @@map("client_audit_logs")
+  @@index([audit_log_id])
+  @@index([client_user_id])
+  @@index([ip_address])
+  @@index([status])
+  @@index([group_id])
+  @@index([department_id])
+  // Composite indexes for workload reduction
+  @@index([client_user_id, created_at]) // Client audit timeline
+  @@index([group_id, created_at]) // Group client audits
+  @@index([department_id, created_at]) // Dept client audits
+  @@index([module, status, created_at]) // Module activity
+  @@index([created_by, created_at]) // Creation audit
+  @@index([ip_address, status]) // IP logs
+}
